@@ -1,12 +1,12 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { cannotCompleteReason, readingWarning } from '@/jobs/jobs';
-import { useJob } from '@/jobs/useJob';
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { formatMinutes } from '@/jobs/workorder';
+import { useWorkOrder } from '@/jobs/useWorkOrder';
 import { useOffline } from '@/offline/OfflineProvider';
 import { useTheme } from '@/theme/ThemeProvider';
-import { touchTarget } from '@/theme/tokens';
+import { fonts, radiusLg, touchTarget } from '@/theme/tokens';
 import { Button } from '@/ui/Button';
 import { Screen } from '@/ui/Screen';
 import { EmptyState, ErrorState, Loading } from '@/ui/States';
@@ -16,16 +16,15 @@ export function CompleteJobScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { colors } = useTheme();
-  const { load, reload, job, change } = useJob(id);
+  const { load, reload, job, actions, change } = useWorkOrder(id);
   const { state } = useOffline();
+  const [note, setNote] = useState('');
   const [finished, setFinished] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  const toJobs = () => router.dismissTo('/');
-
   if (finished) {
-    const waiting = state.pending.some((p) => p.change.kind === 'job.complete' && p.change.jobId === id);
+    const waiting = state.pending.some((p) => p.change.kind === 'wo.complete' && p.change.workOrderId === id);
     return (
       <Screen>
         <View style={styles.done}>
@@ -40,7 +39,7 @@ export function CompleteJobScreen() {
               ? 'Saved on this phone. It will be sent to the office automatically when you are back online.'
               : 'Sent to the office. The planner can see it now.'}
           </Text>
-          <Button label="Back to my jobs" onPress={toJobs} style={styles.wide} />
+          <Button label="Back to my jobs" onPress={() => router.dismissTo('/')} style={styles.wide} />
         </View>
       </Screen>
     );
@@ -51,7 +50,7 @@ export function CompleteJobScreen() {
       <Pressable accessibilityRole="button" accessibilityLabel="Back to the job" onPress={() => router.back()} style={styles.iconButton}>
         <MaterialCommunityIcons name="chevron-left" size={28} color={colors.text} />
       </Pressable>
-      <Text variant="strong">Complete {id}</Text>
+      <Text variant="strong">Complete {job?.number ?? 'job'}</Text>
     </View>
   );
 
@@ -70,22 +69,22 @@ export function CompleteJobScreen() {
         {load.status === 'loading' ? (
           <Loading label="Opening the job…" />
         ) : (
-          <EmptyState title="Job not found" message={`There is no job ${id} assigned to you. Go back to My jobs.`} />
+          <EmptyState title="Job not found" message="This job is no longer assigned to you. Go back to My jobs." />
         )}
       </Screen>
     );
   }
 
-  const reason = cannotCompleteReason(job);
-  const warnings = job.readings.map((r) => ({ r, w: readingWarning(r) })).filter((x) => x.w);
+  const reason = actions.find((a) => a.action === 'complete')?.cannotReason ?? (actions.length ? null : 'This job can’t be completed.');
+  const readings = job.checklist.filter((s) => s.unit && s.reading !== null);
 
   return (
     <Screen>
       {header}
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <Text variant="heading">{job.title}</Text>
         <Text color="muted">
-          {job.asset.name} · {job.asset.location}
+          {job.asset.tag} · {job.asset.name}
         </Text>
         <View style={[styles.card, { borderColor: colors.line, backgroundColor: colors.surface }]}>
           <Text variant="label" color="muted">
@@ -94,27 +93,23 @@ export function CompleteJobScreen() {
           <Text>
             Checklist: {job.checklist.filter((s) => s.done).length} of {job.checklist.length} steps done
           </Text>
-          {job.readings.map((r) => (
-            <Text key={r.id}>
-              {r.label}: {r.value || '—'} {r.unit}
+          {readings.map((s) => (
+            <Text key={s.id}>
+              {s.text}: {s.reading} {s.unit}
             </Text>
           ))}
-          {job.parts.map((p) => (
-            <Text key={p.partNumber}>
-              {p.name} × {p.quantity}
-            </Text>
-          ))}
+          <Text>Labour: {formatMinutes(job.labourMinutes)}</Text>
         </View>
-        {warnings.map(({ r, w }) => (
-          <View key={r.id} style={[styles.card, { backgroundColor: colors.warnBg, borderColor: colors.warnBg }]}>
-            <Text variant="strong" style={{ color: colors.warn }}>
-              {r.label}: {r.value} {r.unit}
-            </Text>
-            <Text variant="small" style={{ color: colors.warn }}>
-              {w} The planner will see this reading with the completed job.
-            </Text>
-          </View>
-        ))}
+        <Text variant="strong">Note for the planner (optional)</Text>
+        <TextInput
+          accessibilityLabel="Completion note"
+          value={note}
+          onChangeText={setNote}
+          multiline
+          placeholder="What was done, anything to follow up"
+          placeholderTextColor={colors.muted}
+          style={[styles.input, { borderColor: colors.line, backgroundColor: colors.sunken, color: colors.text }]}
+        />
       </ScrollView>
       <View style={[styles.footer, { borderTopColor: colors.line, backgroundColor: colors.surface }]}>
         {saveError ? (
@@ -129,13 +124,11 @@ export function CompleteJobScreen() {
           onPress={() => {
             setSaving(true);
             setSaveError(null);
-            change({ kind: 'job.complete', jobId: job.id }).then(
+            change({ kind: 'wo.complete', workOrderId: job.id, number: job.number, note: note.trim() || null }).then(
               () => setFinished(true),
               (error: unknown) => {
                 setSaving(false);
-                setSaveError(
-                  `Could not save this on the phone: ${error instanceof Error ? error.message : String(error)}. Free some storage space and try again.`,
-                );
+                setSaveError(`Could not save this on the phone: ${error instanceof Error ? error.message : String(error)}. Free some storage space and try again.`);
               },
             );
           }}
@@ -150,6 +143,7 @@ const styles = StyleSheet.create({
   iconButton: { width: touchTarget, height: touchTarget, alignItems: 'center', justifyContent: 'center' },
   scroll: { padding: 16, gap: 12 },
   card: { padding: 14, borderRadius: 10, borderWidth: 1, gap: 6 },
+  input: { minHeight: 96, borderWidth: 2, borderRadius: radiusLg, padding: 12, fontSize: 16, fontFamily: fonts.sans, textAlignVertical: 'top' },
   footer: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16, borderTopWidth: 1, gap: 8 },
   done: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 14, padding: 24 },
   tick: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },

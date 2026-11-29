@@ -1,4 +1,4 @@
-import { MockWorkOrdersApi } from '@/api/mock';
+import { MockWorkOrdersApi } from '@/api/mockWorkOrders';
 import { MockAssetsApi } from '@/api/mockAssets';
 
 /** Tests swap the api module's sample APIs for these zero-latency mocks, fresh for each test. */

@@ -10,7 +10,6 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useMemo, type ReactNode } from 'react';
-import { api } from '@/api';
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
 import { OfflineProvider } from '@/offline/OfflineProvider';
 import { createSender } from '@/offline/send';
@@ -41,8 +40,8 @@ export default function RootLayout() {
 
 /** The offline queue sends with the signed-in person's APIs (sample APIs in demo mode). */
 function SignedInQueue({ children }: { children: ReactNode }) {
-  const { assets } = useAuth();
-  const send = useMemo(() => createSender({ jobs: api, assets }), [assets]);
+  const { assets, workorders } = useAuth();
+  const send = useMemo(() => createSender({ workorders, assets }), [assets, workorders]);
   return <OfflineProvider send={send}>{children}</OfflineProvider>;
 }
 
