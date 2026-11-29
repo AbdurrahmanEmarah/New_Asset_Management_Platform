@@ -94,4 +94,6 @@ public static class ObservedWorkOrderEvents
     public static void Handle(WorkOrderCompleted m, PublishedEvents e) => e.Add(m);
 
     public static void Handle(AssetsRequested m, PublishedEvents e) => e.Add(m);
+
+    public static void Handle(WorkOrderOverdue m, PublishedEvents e) => e.Add(m);
 }

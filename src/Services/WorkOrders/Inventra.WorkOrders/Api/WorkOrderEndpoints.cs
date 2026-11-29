@@ -228,12 +228,13 @@ public static class WorkOrderEndpoints
         var now = clock.GetUtcNow();
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         var number = await db.TakeNumberAsync(caller.TenantId, ct);
+        await db.VisitClientAsync(caller.TenantId, ct);
         var me = caller.Info.UserId is { } id ? new PersonRef(id, caller.ActorName) : null;
         var w = WorkOrder.Raise(caller.TenantId, number, asset.AssetId, asset.SiteId, request.Title!, request.Description ?? "", priority!.Value,
             request.DueOn, me, caller.ActorName, checklist, null, approved: false, now);
         db.WorkOrders.Add(w);
         await outbox.PublishAsync(caller.Activity(Service, "workorder.requested", "asset", asset.AssetId, $"Raised {w.Number} on {asset.Tag}: {w.Title}.", now));
-        await outbox.PublishAsync(new WorkOrderStatusChanged(caller.TenantId, w.Id, w.Number, w.AssetId, "", Snake(w.Status), caller.ActorName, now));
+        await outbox.PublishAsync(StatusEvent(w, "", caller.ActorName, caller.Info.UserId, false, now));
         await outbox.SaveChangesAndFlushMessagesAsync(ct);
         return TypedResults.Created($"/workorders/{w.Id}", await ResponseAsync(w, caller, db, clock, ct));
     }
@@ -272,11 +273,13 @@ public static class WorkOrderEndpoints
         if (validate(w) is { } invalid) return invalid;
 
         var from = w.Status;
+        var assigneeBefore = w.AssigneeId;
         var now = clock.GetUtcNow();
         apply(w, now);
         await outbox.PublishAsync(caller.Activity(Service, $"workorder.{action}", "asset", w.AssetId, details(w), now));
-        if (w.Status != from)
-            await outbox.PublishAsync(new WorkOrderStatusChanged(caller.TenantId, w.Id, w.Number, w.AssetId, Snake(from), Snake(w.Status), caller.ActorName, now));
+        var assigneeChanged = w.AssigneeId != assigneeBefore;
+        if (w.Status != from || assigneeChanged)
+            await outbox.PublishAsync(StatusEvent(w, Snake(from), caller.ActorName, caller.Info.UserId, assigneeChanged, now));
         if (w.Status == WorkOrderStatus.Completed) await PublishCompletedAsync(w, caller, db, outbox, now);
         return await SaveAsync(w, caller, db, outbox, clock, ct);
     }
@@ -438,6 +441,11 @@ public static class WorkOrderEndpoints
 
         return TypedResults.Ok(await ResponseAsync(w, caller, db, clock, ct));
     }
+
+    /// <summary>The status event, with the people Notifications needs.</summary>
+    public static WorkOrderStatusChanged StatusEvent(WorkOrder w, string from, string actorName, Guid? actorUserId, bool assigneeChanged, DateTimeOffset now) =>
+        new(w.TenantId, w.Id, w.Number, w.AssetId, from, Snake(w.Status), actorName, now,
+            w.Title, w.SiteId, w.RequesterId, w.AssigneeId, w.AssigneeName, actorUserId, assigneeChanged);
 
     public static string Snake(WorkOrderStatus s) => s switch
     {

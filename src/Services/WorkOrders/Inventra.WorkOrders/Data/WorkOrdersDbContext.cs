@@ -12,7 +12,7 @@ public sealed class WorkOrdersDbContext(DbContextOptions<WorkOrdersDbContext> op
     public const string OpenPerScheduleIndex = "ix_work_orders_open_per_schedule_asset";
 
     public static readonly string[] TenantTables =
-        ["work_orders", "assets", "client_state", "pm_schedules", "meter_readings", "meter_baselines", "number_counters"];
+        ["work_orders", "assets", "client_state", "pm_schedules", "meter_readings", "meter_baselines", "number_counters", "overdue_notices"];
     public static readonly string[] SharedTables = ["pm_clients"];
 
     public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
@@ -22,6 +22,7 @@ public sealed class WorkOrdersDbContext(DbContextOptions<WorkOrdersDbContext> op
     public DbSet<MeterReading> Readings => Set<MeterReading>();
     public DbSet<MeterBaseline> Baselines => Set<MeterBaseline>();
     public DbSet<PmClient> PmClients => Set<PmClient>();
+    public DbSet<OverdueNotice> OverdueNotices => Set<OverdueNotice>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -105,12 +106,22 @@ public sealed class WorkOrdersDbContext(DbContextOptions<WorkOrdersDbContext> op
             e.HasKey(c => c.ClientId);
         });
 
+        model.Entity<OverdueNotice>(e =>
+        {
+            e.ToTable("overdue_notices");
+            e.HasKey(n => new { n.WorkOrderId, n.OnDate });
+        });
+
         model.Entity<NumberCounter>(e =>
         {
             e.ToTable("number_counters");
             e.HasKey(c => c.TenantId);
         });
     }
+
+    /// <summary>Puts the client on the background run's list (PM generation and overdue notices), once.</summary>
+    public Task VisitClientAsync(Guid tenantId, CancellationToken ct) =>
+        Database.ExecuteSqlAsync($"INSERT INTO pm_clients (client_id) VALUES ({tenantId}) ON CONFLICT DO NOTHING", ct);
 
     /// <summary>
     /// Takes the next work order number for the client atomically, inside the transaction that saves the
@@ -130,6 +141,14 @@ public sealed class WorkOrdersDbContext(DbContextOptions<WorkOrdersDbContext> op
         var number = Convert.ToInt32(await command.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture);
         return $"WO-{number:D6}";
     }
+}
+
+/// <summary>Work Orders told everyone this work order was overdue on this day (so it does that once a day).</summary>
+public sealed class OverdueNotice
+{
+    public Guid TenantId { get; set; }
+    public Guid WorkOrderId { get; set; }
+    public DateOnly OnDate { get; set; }
 }
 
 /// <summary>The next work order number of a client (see TakeNumberAsync).</summary>
