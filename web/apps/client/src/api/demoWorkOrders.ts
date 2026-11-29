@@ -149,6 +149,8 @@ export function createDemoWorkOrdersApi(options: DemoWorkOptions = {}): WorkOrde
         .filter((w) => !q.assetId || w.asset.id === q.assetId)
         .filter((w) => !q.overdue || overdue(w))
         .filter((w) => !q.mine || w.assignee?.userId === ME.userId)
+        .filter((w) => !q.dueAfter || (w.dueOn !== null && w.dueOn >= q.dueAfter))
+        .filter((w) => !q.dueBefore || (w.dueOn !== null && w.dueOn < q.dueBefore))
         .filter((w) => !term || w.number.toLowerCase().includes(term) || w.title.toLowerCase().includes(term))
         .sort((x, y) => y.number.localeCompare(x.number));
       const start = (q.page - 1) * q.pageSize;

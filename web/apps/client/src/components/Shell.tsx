@@ -6,6 +6,7 @@ import type { ThemeMode } from '../../../../shared/theme/theme';
 import { ACCESS_LABELS } from '../api/access';
 import { useApi } from '../api/context';
 import { useMe } from '../me';
+import { NotificationBell } from './NotificationBell';
 
 interface TopItem {
   label: string;
@@ -47,6 +48,7 @@ export function Shell({ children, onSignOut }: { children: ReactNode; onSignOut:
             ),
           )}
         </nav>
+        <NotificationBell />
         <UserMenu onSignOut={onSignOut} />
       </header>
       {me.supportSession ? (

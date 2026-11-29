@@ -9,6 +9,7 @@ import type {
   StatusDefinition, Template,
 } from './assets';
 import { UPLOAD_MAX_BYTES, UPLOAD_TYPES } from './assets';
+import { createDemoNotificationsApi } from './demoNotifications';
 import { createDemoWorkOrdersApi } from './demoWorkOrders';
 
 const invalid = (errors: Record<string, string[]>) => new ApiError(400, 'Fix the highlighted fields and try again.', errors);
@@ -211,6 +212,7 @@ export function createDemoAssetApis(options: DemoAssetOptions = {}): AssetApis {
 
   return {
     workorders,
+    notifications: createDemoNotificationsApi(),
     catalog: {
       types: async (includeArchived) => clone(types.filter((t) => includeArchived || !t.isArchived)),
       type: async (id) => clone(findType(id)),

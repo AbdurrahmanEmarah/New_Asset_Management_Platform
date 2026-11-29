@@ -183,3 +183,37 @@ a.wo-card-title:hover { text-decoration: underline; }
 .stack-form { display: flex; flex-direction: column; gap: 10px; padding: 16px; }
 a.tile-link { text-decoration: none; color: var(--text); }
 a.tile-link:hover { border-color: var(--action); }
+
+/* Notification bell */
+.bell-button {
+  position: relative; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+  border: none; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer;
+}
+.bell-button:hover, .bell-button[aria-expanded='true'] { color: var(--text); background: var(--sunken); }
+.bell-button:focus-visible, .bell-item:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.bell-badge {
+  position: absolute; top: 3px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+  background: var(--fault); color: var(--on-action); font-size: 11px; font-weight: 700; line-height: 18px; text-align: center;
+}
+.bell-panel { width: min(360px, calc(100vw - 32px)); padding: 12px; gap: 8px; }
+.bell-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 0; }
+.bell-empty { margin: 0; padding: 20px 4px; text-align: center; }
+.bell-list { list-style: none; margin: 0; padding: 0; max-height: min(420px, 60vh); overflow-y: auto; position: relative; }
+.bell-item {
+  display: flex; gap: 10px; width: 100%; padding: 10px 8px; border: none; border-radius: var(--radius);
+  background: transparent; color: var(--text); text-align: left; cursor: pointer; font: inherit;
+}
+.bell-item:hover { background: var(--sunken); }
+.bell-dot { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; }
+.bell-unread .bell-dot { background: var(--action); }
+.bell-unread .bell-title { font-weight: 700; }
+.bell-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bell-title { font-size: 14px; }
+.bell-body { font-size: 13px; overflow-wrap: anywhere; }
+.bell-at { font-size: 11px; }
+@media (max-width: 720px) {
+  /* The header wraps, so the menus may sit at the left: open them full width under the top bar. */
+  .topbar { position: relative; }
+  .usermenu { position: static; }
+  .usermenu-panel, .bell-panel { left: 16px; right: 16px; top: calc(100% + 8px); width: auto; }
+}
