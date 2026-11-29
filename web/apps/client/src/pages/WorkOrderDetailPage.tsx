@@ -91,7 +91,7 @@ function Detail({ w, onChange, message, setMessage }: { w: WorkOrder; onChange: 
           <p className="muted" style={{ margin: '4px 0 0' }}>
             <Link to={`/assets/${w.asset.id}`}><span className="mono">{w.asset.tag}</span> {w.asset.name}</Link>
             {' · '}{sites.find((s) => s.id === w.siteId)?.name ?? 'No site'}
-            {' · '}<span className="mono" style={{ color: due.kind === 'fault' ? 'var(--fault)' : undefined }}>{w.dueOn ? `Due ${due.text}` : due.text}</span>
+            {' · '}<span className="mono" style={{ color: due.kind === 'fault' ? 'var(--fault)' : undefined }}>{w.dueOn && !w.overdue ? `Due ${due.text}` : due.text}</span>
           </p>
         </div>
         <Button disabledReason={readOnly ?? w.cannotEditReason} onClick={() => setOpen({ kind: 'edit' })}>Edit</Button>
