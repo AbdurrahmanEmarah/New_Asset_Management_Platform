@@ -39,6 +39,26 @@ namespace Inventra.WorkOrders.Data.Migrations
                     b.ToTable("number_counters", (string)null);
                 });
 
+            modelBuilder.Entity("Inventra.WorkOrders.Data.OverdueNotice", b =>
+                {
+                    b.Property<Guid>("WorkOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("work_order_id");
+
+                    b.Property<DateOnly>("OnDate")
+                        .HasColumnType("date")
+                        .HasColumnName("on_date");
+
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("tenant_id");
+
+                    b.HasKey("WorkOrderId", "OnDate")
+                        .HasName("pk_overdue_notices");
+
+                    b.ToTable("overdue_notices", (string)null);
+                });
+
             modelBuilder.Entity("Inventra.WorkOrders.Domain.AssetCopy", b =>
                 {
                     b.Property<Guid>("AssetId")

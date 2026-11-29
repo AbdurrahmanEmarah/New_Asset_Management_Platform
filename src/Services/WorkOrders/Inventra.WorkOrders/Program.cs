@@ -20,6 +20,7 @@ builder.AddClientAccess("workorders");
 builder.Services.AddHttpClient<IPeopleDirectory, AccessPeopleDirectory>(c =>
     c.BaseAddress = new Uri(builder.Configuration["Services:Access:Url"] ?? "https+http://access"));
 builder.Services.AddScoped<PmGenerator>();
+builder.Services.AddScoped<OverdueScanner>();
 builder.Services.AddHostedService<PmGeneratorService>();
 builder.Services.AddOpenApi();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower)));

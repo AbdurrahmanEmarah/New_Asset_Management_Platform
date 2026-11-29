@@ -17,6 +17,7 @@ Milestone 04. The contract is [workorders](contracts/workorders.openapi.json). T
   - Each move has its own endpoint (`POST /workorders/{id}/approve|assign|start|hold|resume|complete|close|cancel|reopen`).
   - The wrong status answers **409** with the domain sentence (`CannotXReason()`). A caller who isn't allowed to make the move gets **403** with a sentence.
   - Every response lists `actions: [{ action, cannotReason }]`, so the apps can disable each button and show the reason.
+- **Lists:** `GET /workorders` filters by status, siteId, assigneeId, assetId, overdue, mine, search, and due date: `dueAfter` (on or after) and `dueBefore` (before, not on), both `YYYY-MM-DD`. "Due this week" is `dueAfter=<Monday>&dueBefore=<next Monday>`. Results are paged (`page`, `pageSize` up to 200).
 - **Completing** needs every checklist step done. A step with a unit needs a reading before it can be ticked. Completion stores the readings as meter readings and publishes `WorkOrderCompleted`.
 - **Audit:** every change publishes `ClientActivityRecorded` (to the client's audit log in Access) in the same transaction. Status moves also publish `WorkOrderStatusChanged`.
 
@@ -58,5 +59,6 @@ Milestone 04. The contract is [workorders](contracts/workorders.openapi.json). T
 |---|---|---|
 | `AssetChanged` | Assets → Work Orders | On create, edit, move and retire. Work Orders keeps its copy; older news is ignored. |
 | `AssetsRequested` | Work Orders → Assets | Sent once for a client from before Work Orders existed. Assets re-sends `AssetChanged` for every asset. Until the copies arrive, work order requests answer 409 "still being loaded, try again in a few seconds". |
-| `WorkOrderStatusChanged` | Work Orders → anyone | Each status move (for notifications next). |
+| `WorkOrderStatusChanged` | Work Orders → Notifications | Each status move or reassignment, with the requester, assignee and actor ids. |
+| `WorkOrderOverdue` | Work Orders → Notifications | Once per open, past-due work order per day, from the hourly background run. |
 | `WorkOrderCompleted` | Work Orders → Assets | Assets sets `lastServicedAt` and adds an entry to `GET /assets/{id}/history`. Redelivery adds nothing. |

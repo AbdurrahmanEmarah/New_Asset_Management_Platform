@@ -24,6 +24,7 @@ var catalogDb = postgres.AddDatabase("catalogdb");
 var assetsDb = postgres.AddDatabase("assetsdb");
 var documentsDb = postgres.AddDatabase("documentsdb");
 var workordersDb = postgres.AddDatabase("workordersdb");
+var notificationsDb = postgres.AddDatabase("notificationsdb");
 
 // File storage for Documents: Azurite (the Azure Storage emulator) locally, Azure Blob in Azure.
 var blobs = builder.AddAzureStorage("storage")
@@ -89,6 +90,7 @@ var documents = ClientService<Projects.Inventra_Documents>("documents", document
     .WithReference(blobs).WaitFor(blobs);
 var workorders = ClientService<Projects.Inventra_WorkOrders>("workorders", workordersDb)
     .WithReference(assets).WaitFor(assets);
+var notifications = ClientService<Projects.Inventra_Notifications>("notifications", notificationsDb);
 
 var gateway = builder.AddProject<Projects.Inventra_Gateway>("gateway")
     .WithReference(tenancy).WaitFor(tenancy)
@@ -97,6 +99,7 @@ var gateway = builder.AddProject<Projects.Inventra_Gateway>("gateway")
     .WithReference(assets).WaitFor(assets)
     .WithReference(documents).WaitFor(documents)
     .WithReference(workorders).WaitFor(workorders)
+    .WithReference(notifications).WaitFor(notifications)
     .WithEnvironment("Auth__Platform__Authority", platformIssuer)
     .WithEnvironment("Auth__Platform__RequireHttpsMetadata", "false")
     .WithEnvironment("Auth__Tenant__Authority", tenantIssuer)

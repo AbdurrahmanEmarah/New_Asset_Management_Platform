@@ -65,6 +65,15 @@
       "subscribesTo": [
         "assets"
       ]
+    },
+    {
+      "name": "notifications",
+      "project": "src/Services/Notifications/Inventra.Notifications/Inventra.Notifications.csproj",
+      "database": "notificationsdb",
+      "usesBlobStorage": false,
+      "subscribesTo": [
+        "workorders"
+      ]
     }
   ],
   "webApps": [

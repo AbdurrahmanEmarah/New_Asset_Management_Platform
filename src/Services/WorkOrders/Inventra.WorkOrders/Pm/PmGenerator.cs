@@ -80,13 +80,13 @@ public sealed class PmGenerator(WorkOrdersDbContext db, IDbContextOutbox<WorkOrd
         db.WorkOrders.Add(w);
         await outbox.PublishAsync(new ClientActivityRecorded(s.TenantId, "workorders", "pm-generator", ActorName, "system", "workorder.pm_raised",
             "asset", asset.AssetId, $"Raised {w.Number} on {asset.Tag} from the schedule \"{s.Title}\". {why}", null, now));
-        await outbox.PublishAsync(new WorkOrderStatusChanged(s.TenantId, w.Id, w.Number, w.AssetId, "", WorkOrderEndpoints.Snake(w.Status), ActorName, now));
+        await outbox.PublishAsync(WorkOrderEndpoints.StatusEvent(w, "", ActorName, null, false, now));
         return number;
     }
 }
 
 /// <summary>
-/// Runs the generator for every client with PM schedules, once an hour (PmGenerator:IntervalMinutes),
+/// Runs the PM generator and the overdue scan for every client with schedules or work orders, once an hour (PmGenerator:IntervalMinutes),
 /// one client at a time, each in its own scope. A failure for one client is logged and doesn't stop the others.
 /// </summary>
 public sealed class PmGeneratorService(IServiceScopeFactory scopes, IConfiguration config, ILogger<PmGeneratorService> log) : BackgroundService
@@ -125,6 +125,9 @@ public sealed class PmGeneratorService(IServiceScopeFactory scopes, IConfigurati
                 await using var scope = scopes.CreateAsyncScope();
                 var result = await scope.ServiceProvider.GetRequiredService<PmGenerator>().RunAsync(client, ct);
                 if (result.Raised > 0) log.LogInformation("PM generator raised {Count} work orders for client {ClientId}.", result.Raised, client);
+                await using var overdueScope = scopes.CreateAsyncScope(); // its own scope: a scope acts for one client and one unit of work
+                var overdue = await overdueScope.ServiceProvider.GetRequiredService<OverdueScanner>().RunAsync(client, ct);
+                if (overdue > 0) log.LogInformation("Announced {Count} overdue work orders for client {ClientId}.", overdue, client);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {

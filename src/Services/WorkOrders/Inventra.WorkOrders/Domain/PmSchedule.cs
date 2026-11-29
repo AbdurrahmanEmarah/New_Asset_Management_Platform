@@ -148,7 +148,7 @@ public sealed class MeterBaseline
 }
 
 /// <summary>
-/// Which clients have PM schedules, so the generator knows whom to visit. Ids only, no client data:
+/// Which clients have PM schedules or work orders, so the background run knows whom to visit. Ids only, no client data:
 /// the one table without row-level security (the generator can't list clients any other way).
 /// </summary>
 public sealed class PmClient

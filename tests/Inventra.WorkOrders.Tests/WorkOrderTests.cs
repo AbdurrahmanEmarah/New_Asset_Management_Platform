@@ -5,6 +5,7 @@ using Inventra.Contracts.Shared;
 using Inventra.Contracts.WorkOrders;
 using Inventra.WorkOrders.Api;
 using Inventra.WorkOrders.Domain;
+using Microsoft.Extensions.DependencyInjection;
 using static Inventra.Testing.ServiceApi<Program>;
 using static Inventra.WorkOrders.Tests.WorkOrdersApi;
 
@@ -230,6 +231,11 @@ public sealed class WorkOrderTests(WorkOrdersApi api)
         Assert.Equal(["Pump noise"], await Titles(w.Tech, ""));
         Assert.Equal(["Valve stuck"], await Titles(w.Requester, ""));
         Assert.Empty(await Titles(w.Planner, $"?siteId={Guid.NewGuid()}"));
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        Assert.Equal(["Overdue inspection"], await Titles(w.Planner, $"?dueAfter={today.AddDays(-1):yyyy-MM-dd}&dueBefore={today:yyyy-MM-dd}"));
+        Assert.Empty(await Titles(w.Planner, $"?dueAfter={today:yyyy-MM-dd}&status=requested"));
+        Assert.Equal(["Overdue inspection"], await Titles(w.Planner, $"?dueBefore={today.AddDays(7):yyyy-MM-dd}"));
+        Assert.Contains("later than dueAfter", (await FieldErrors(await w.Planner.GetAsync($"/workorders?dueAfter={today:yyyy-MM-dd}&dueBefore={today:yyyy-MM-dd}", Ct)))["dueBefore"][0]);
 
         var page = await Read<WorkOrderPage>(await w.Planner.GetAsync("/workorders?page=2&pageSize=2", Ct));
         Assert.Equal((3, 2, 2, "Overdue inspection"), (page.Total, page.Page, page.PageSize, page.Items.Single().Title));
@@ -283,5 +289,48 @@ public sealed class WorkOrderTests(WorkOrdersApi api)
         var stranger = api.Client(api.Member(Guid.NewGuid(), "Other Co", [], Planner));
         var wo = await RaiseAsync(w.Planner, w.Asset);
         await Problem(await stranger.GetAsync($"/workorders/{wo.Id}", Ct), HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Status_events_carry_the_people_and_reassignment_is_announced()
+    {
+        var w = await WorldAsync();
+        var wo = await RaiseAsync(w.Requester, w.Asset);
+        var raised = await api.Events.WaitForAsync<WorkOrderStatusChanged>(e => e.WorkOrderId == wo.Id && e.To == "requested");
+        Assert.Equal((UserId(w.RequesterUser), UserId(w.RequesterUser), w.Site, wo.Title), (raised.RequesterId!.Value, raised.ActorUserId!.Value, raised.SiteId!.Value, raised.Title));
+
+        await MoveAsync(w.Planner, wo.Id, "approve");
+        await MoveAsync(w.Planner, wo.Id, "assign", new { assigneeId = UserId(w.TechUser) });
+        var assigned = await api.Events.WaitForAsync<WorkOrderStatusChanged>(e => e.WorkOrderId == wo.Id && e.To == "assigned");
+        Assert.True(assigned.AssigneeChanged);
+        Assert.Equal((UserId(w.TechUser), "Tess Technician"), (assigned.AssigneeId!.Value, assigned.AssigneeName));
+
+        var other = api.Member(w.Client, "Otto Other", [w.Site], Technician);
+        await MoveAsync(w.Planner, wo.Id, "assign", new { assigneeId = UserId(other) });
+        var reassigned = await api.Events.WaitForAsync<WorkOrderStatusChanged>(e => e.WorkOrderId == wo.Id && e.AssigneeId == UserId(other));
+        Assert.Equal(("assigned", "assigned", true), (reassigned.From, reassigned.To, reassigned.AssigneeChanged));
+    }
+
+    [Fact]
+    public async Task Overdue_work_is_announced_once_a_day_however_often_the_scan_runs()
+    {
+        var w = await WorldAsync();
+        var late = await RaiseAsync(w.Planner, w.Asset, "Late", dueOn: DateTime.UtcNow.AddDays(-2).ToString("yyyy-MM-dd"));
+        await RaiseAsync(w.Planner, w.Asset, "Not yet", dueOn: DateTime.UtcNow.AddDays(2).ToString("yyyy-MM-dd"));
+        var cancelled = await RaiseAsync(w.Planner, w.Asset, "Cancelled", dueOn: DateTime.UtcNow.AddDays(-2).ToString("yyyy-MM-dd"));
+        await MoveAsync(w.Planner, cancelled.Id, "cancel", new { reason = "Not needed" });
+
+        async Task<int> ScanAsync()
+        {
+            await using var scope = api.Services.CreateAsyncScope();
+            return await scope.ServiceProvider.GetRequiredService<Pm.OverdueScanner>().RunAsync(w.Client, Ct);
+        }
+
+        var counts = await Task.WhenAll(ScanAsync(), ScanAsync(), ScanAsync());
+        Assert.Equal(1, counts.Sum());
+        Assert.Equal(0, await ScanAsync());
+        var notice = await api.Events.WaitForAsync<WorkOrderOverdue>(e => e.WorkOrderId == late.Id);
+        Assert.Equal((w.Site, (Guid?)null, DateOnly.FromDateTime(DateTime.UtcNow)), (notice.SiteId!.Value, notice.AssigneeId, notice.OnDate));
+        Assert.Single(api.Events.All<WorkOrderOverdue>(), e => e.ClientId == w.Client);
     }
 }
