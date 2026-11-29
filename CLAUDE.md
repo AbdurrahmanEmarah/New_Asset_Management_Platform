@@ -99,7 +99,7 @@ See `docs/deployment/`. Web apps go to Static Web Apps with `VITE_*` baked in at
    - Check that it applies to a clean worktree of `origin/main` and gives exactly the branch's tree.
    - Send it with the PowerShell steps to apply it.
 4. **The owner applies, commits and pushes to main themselves.** Afterwards, fetch main again: their commit hash differs from the branch.
-5. Patches so far: `01` foundation · `01a` CI fix · `02` Access, client web app, Azure foundation · `03` configurable assets (asset types, register, documents, support workspace, Azure for the new services).
+5. Patches so far: `01` foundation · `01a` CI fix · `02` Access, client web app, Azure foundation · `03` configurable assets (asset types, register, documents, support workspace, Azure for the new services) · `04` work orders, PM schedules, in-app notifications, field app jobs.
 
 ## The owner's machine
 
@@ -113,7 +113,7 @@ See `docs/deployment/`. Web apps go to Static Web Apps with `VITE_*` baked in at
 
 - **vitest 4.1.x** crashes `npm install` on npm 10 ("Cannot read properties of null (reading 'edgesOut')") because of an optional peer. Stay on 4.0.x until npm is fixed.
 - **Keycloak image:** comes from quay.io, which Claude's cloud container can't reach. For local runs there, pull `docker.io/keycloak/keycloak:<tag>` and tag it as `quay.io/keycloak/keycloak:<tag>`.
-- **Windows patches drop the executable bit:** `git apply` on Windows (core.fileMode=false) turns 100755 into 100644. A patch that adds or changes a `*.sh` comes with a `git update-index --chmod=+x` step for the owner.
+- **Windows patches drop the executable bit:** `git apply` on Windows (core.fileMode=false) turns 100755 into 100644. The owner's steps are `git apply`, then `git add -A`, then `git ls-files '*.sh' | ForEach-Object { git update-index --chmod=+x $_ }`, then commit. The chmod must come after `git add -A`, or new scripts are skipped (this broke main after patch 03).
 - **One npm install per folder:** both web apps share `web/`, so only admin-web runs `npm install` in the AppHost; client-web waits for it.
 - **Vite cache per app:** each app's `vite.config.ts` sets its own `cacheDir`. With one shared `.vite/deps`, the two dev servers wiped each other's cache and one app stayed blank.
 - **Docker Hub rate limits:** a docker.io pull can hit 429 and still exit 0, leaving the image missing. Check `docker images` after pulling in the cloud container.

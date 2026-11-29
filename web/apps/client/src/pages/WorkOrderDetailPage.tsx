@@ -12,6 +12,13 @@ import { dueLabel } from './WorkOrdersPage';
 
 const when = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 const fmt = (iso: string) => when.format(new Date(iso));
+/** What the confirmation says after a move that needs no dialog: "WO-000001: work started." */
+const DONE_TEXT: Record<'approve' | 'start' | 'resume' | 'close', string> = {
+  approve: 'approved',
+  start: 'work started',
+  resume: 'work resumed',
+  close: 'closed',
+};
 const hours = (minutes: number) => (minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`);
 
 type Open = { kind: 'assign' } | { kind: 'reason'; action: 'hold' | 'cancel' | 'reopen' } | { kind: 'complete' } | { kind: 'edit' } | null;
@@ -61,7 +68,7 @@ function Detail({ w, onChange, message, setMessage }: { w: WorkOrder; onChange: 
     setMessage(null);
     try {
       const next = await workorders.act(w.id, action);
-      done(next, `${w.number}: ${ACTION_LABELS[action].toLowerCase()}d.`.replace('closed.d', 'closed.').replace('started.d', 'started.'));
+      done(next, `${w.number}: ${DONE_TEXT[action]}.`);
     } catch (err) {
       setError(errorText(err, `${ACTION_LABELS[action]} didn't work.`));
     } finally {

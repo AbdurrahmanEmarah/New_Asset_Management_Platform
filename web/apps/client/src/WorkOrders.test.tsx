@@ -100,6 +100,7 @@ describe('Work order detail', () => {
     expect(await screen.findByText('WO-000006 is assigned to Sara Nasser.')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Start' }));
     expect(await screen.findByText('In progress', { selector: '.pill' })).toBeInTheDocument();
+    expect(screen.getByText('WO-000006: work started.')).toBeInTheDocument();
   });
 
   it('asks for a reason to put work on hold', async () => {
