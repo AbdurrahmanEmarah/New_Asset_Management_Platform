@@ -10,5 +10,3 @@ public sealed record SitesRequested(Guid ClientId, DateTimeOffset RequestedAt);
 public sealed record AssetChanged(
     Guid ClientId, Guid AssetId, string Tag, string Name, Guid TypeId, Guid? SiteId, bool Retired, DateTimeOffset OccurredAt);
 
-/// <summary>A service has no copy of this client's assets yet (assets from before it existed). Assets re-sends AssetChanged for each.</summary>
-public sealed record AssetsRequested(Guid ClientId, string Service, DateTimeOffset RequestedAt);

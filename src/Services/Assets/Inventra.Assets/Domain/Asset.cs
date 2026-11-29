@@ -38,6 +38,9 @@ public sealed class Asset
     public DateTimeOffset? RetiredAt { get; private set; }
     public string? RetiredReason { get; private set; }
 
+    /// <summary>When a work order on this asset was last completed (from Work Orders).</summary>
+    public DateTimeOffset? LastServicedAt { get; private set; }
+
     public static Asset Register(Guid tenantId, AssetTypeCopy type, string tag, string name, string statusKey, Guid? siteId, string location,
         Guid? parentId, JsonObject values, DateTimeOffset now) => new()
     {
@@ -87,6 +90,15 @@ public sealed class Asset
         RetiredAt is not null ? $"{Tag} is already retired."
         : activeChildren > 0 ? $"{Tag} has {activeChildren} asset(s) under it. Move or retire them first."
         : null;
+
+    /// <summary>Work completed on the asset. Events can arrive out of order, so only a later time moves it on.</summary>
+    public void Serviced(DateTimeOffset at)
+    {
+        if (LastServicedAt is null || at > LastServicedAt) LastServicedAt = at;
+    }
+
+    /// <summary>What Work Orders (and later other services) keep a copy of.</summary>
+    public Contracts.Assets.AssetChanged Changed() => new(TenantId, Id, Tag, Name, TypeId, SiteId, RetiredAt is not null, UpdatedAt);
 
     public void Retire(string reason, DateTimeOffset now)
     {
@@ -216,4 +228,45 @@ public sealed class ClientLimit
     public string? CannotAddReason(int assets) => UsageState(assets) == "blocked"
         ? $"Your plan allows {MaxAssets:N0} assets and all {MaxAssets:N0} are in use. Retire assets you no longer need, or ask your Owner about a bigger plan."
         : null;
+}
+
+/// <summary>
+/// The asset's service history, shown on asset detail. One entry per completed work order (the
+/// work order id is unique, so a redelivered event adds nothing).
+/// </summary>
+public sealed class AssetHistoryEntry
+{
+    private AssetHistoryEntry() { }
+
+    public Guid Id { get; private set; }
+    public Guid TenantId { get; private set; }
+    public Guid AssetId { get; private set; }
+    public DateTimeOffset At { get; private set; }
+
+    /// <summary>"work_order_completed" for now.</summary>
+    public string Kind { get; private set; } = "";
+    public Guid? WorkOrderId { get; private set; }
+    public string Number { get; private set; } = "";
+    public string Title { get; private set; } = "";
+    public string ByName { get; private set; } = "";
+    public string Details { get; private set; } = "";
+
+    public static AssetHistoryEntry WorkOrderCompleted(Contracts.WorkOrders.WorkOrderCompleted m)
+    {
+        var readings = string.Join(", ", m.Readings.Select(r => $"{r.Label}: {r.Value} {r.Unit}".TrimEnd()));
+        var details = $"{m.LabourMinutes} min of labour." + (readings.Length > 0 ? $" Readings: {readings}." : "");
+        return new()
+        {
+            Id = Guid.CreateVersion7(m.CompletedAt),
+            TenantId = m.ClientId,
+            AssetId = m.AssetId,
+            At = m.CompletedAt,
+            Kind = "work_order_completed",
+            WorkOrderId = m.WorkOrderId,
+            Number = m.Number,
+            Title = m.Title.Length > 200 ? m.Title[..200] : m.Title,
+            ByName = m.CompletedByName,
+            Details = details.Length > 2000 ? details[..2000] : details,
+        };
+    }
 }

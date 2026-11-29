@@ -3,6 +3,7 @@ using Inventra.BuildingBlocks.Clients;
 using Inventra.BuildingBlocks.Http;
 using Inventra.Contracts.Access;
 using Inventra.Contracts.Assets;
+using Inventra.Contracts.WorkOrders;
 using Inventra.WorkOrders.Data;
 using Inventra.WorkOrders.Domain;
 using Microsoft.EntityFrameworkCore;

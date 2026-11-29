@@ -315,6 +315,60 @@
         }
       }
     },
+    "/assets/{id}/history": {
+      "get": {
+        "tags": [
+          "Assets"
+        ],
+        "summary": "The asset\u0027s service history, newest first (completed work orders, from Work Orders).",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssetHistoryResponse"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/assets/{id}/children": {
       "get": {
         "tags": [
@@ -562,6 +616,51 @@
   },
   "components": {
     "schemas": {
+      "AssetHistoryResponse": {
+        "required": [
+          "id",
+          "at",
+          "kind",
+          "workOrderId",
+          "number",
+          "title",
+          "byName",
+          "details"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "workOrderId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "byName": {
+            "type": "string"
+          },
+          "details": {
+            "type": "string"
+          }
+        }
+      },
       "AssetPage": {
         "required": [
           "items",
@@ -654,6 +753,7 @@
           "updatedAt",
           "retiredAt",
           "retiredReason",
+          "lastServicedAt",
           "cannotEditReason",
           "cannotMoveReason",
           "cannotRetireReason"
@@ -754,6 +854,13 @@
               "null",
               "string"
             ]
+          },
+          "lastServicedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           },
           "cannotEditReason": {
             "type": [

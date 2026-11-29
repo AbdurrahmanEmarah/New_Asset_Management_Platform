@@ -20,3 +20,9 @@ public sealed record WorkOrderCompleted(
     string CompletedByName,
     int LabourMinutes,
     IReadOnlyList<WorkOrderReading> Readings);
+
+/// <summary>
+/// Work Orders asks Assets for a copy of every asset of the client (AssetChanged for each), once, for a
+/// client from before Work Orders existed. Published by Work Orders, so it lives in its namespace.
+/// </summary>
+public sealed record AssetsRequested(Guid ClientId, string Service, DateTimeOffset RequestedAt);

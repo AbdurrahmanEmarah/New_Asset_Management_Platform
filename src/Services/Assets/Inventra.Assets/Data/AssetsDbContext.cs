@@ -9,16 +9,30 @@ namespace Inventra.Assets.Data;
 public sealed class AssetsDbContext(DbContextOptions<AssetsDbContext> options) : DbContext(options)
 {
     public const string TagIndex = "ix_assets_tenant_id_tag";
-    public static readonly string[] TenantTables = ["assets", "asset_types", "client_limits", "sites", "tag_counters"];
+    public static readonly string[] TenantTables = ["assets", "asset_types", "client_limits", "sites", "tag_counters", "asset_history"];
 
     public DbSet<Asset> Assets => Set<Asset>();
     public DbSet<AssetTypeCopy> Types => Set<AssetTypeCopy>();
     public DbSet<ClientLimit> Limits => Set<ClientLimit>();
     public DbSet<SiteCopy> Sites => Set<SiteCopy>();
     public DbSet<TagCounter> TagCounters => Set<TagCounter>();
+    public DbSet<AssetHistoryEntry> History => Set<AssetHistoryEntry>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.Entity<AssetHistoryEntry>(e =>
+        {
+            e.ToTable("asset_history");
+            e.HasKey(h => h.Id);
+            e.Property(h => h.Kind).HasMaxLength(40);
+            e.Property(h => h.Number).HasMaxLength(20);
+            e.Property(h => h.Title).HasMaxLength(200);
+            e.Property(h => h.ByName).HasMaxLength(200);
+            e.Property(h => h.Details).HasMaxLength(2000);
+            e.HasIndex(h => new { h.TenantId, h.AssetId, h.At });
+            e.HasIndex(h => new { h.TenantId, h.WorkOrderId }).IsUnique().HasFilter("work_order_id IS NOT NULL");
+        });
+
         model.Entity<Asset>(e =>
         {
             e.ToTable("assets");
