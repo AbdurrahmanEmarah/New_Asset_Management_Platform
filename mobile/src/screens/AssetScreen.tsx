@@ -16,12 +16,13 @@ import { Screen } from '@/ui/Screen';
 import { EmptyState, ErrorState, Loading } from '@/ui/States';
 import { StatusPill } from '@/ui/StatusPill';
 import { Text } from '@/ui/Text';
+import { ReportFault } from './ReportFault';
 
 export function AssetScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { colors } = useTheme();
-  const { assets } = useAuth();
+  const { assets, workorders, canReportFaults } = useAuth();
   const [load, reload] = useLoad(() => (assets ? assets.getAsset(id) : Promise.resolve(null)), [id, assets]);
 
   const header = (
@@ -110,6 +111,12 @@ export function AssetScreen() {
                 </Text>
               </View>
             ))}
+          </View>
+        ) : null}
+
+        {canReportFaults && workorders && !asset.retiredAt ? (
+          <View style={styles.pad}>
+            <ReportFault asset={asset} workorders={workorders} />
           </View>
         ) : null}
 

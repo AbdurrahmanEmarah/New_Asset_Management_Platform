@@ -1,4 +1,5 @@
 import { OfflineError, type Change as JobChange, type SendResult } from '@/api/types';
+import { workOrderOf } from '@/api/types';
 import { OfflineQueue, QUEUE_STORAGE_KEY, type KeyValueStore } from './queue';
 
 function memoryStore(): KeyValueStore & { data: Map<string, string> } {
@@ -12,7 +13,15 @@ function memoryStore(): KeyValueStore & { data: Map<string, string> } {
   };
 }
 
-const step = (stepId: string, done = true): JobChange => ({ kind: 'checklist.set', jobId: 'WO-1', stepId, done });
+const step = (itemId: string, done = true, workOrderId = 'wo-1'): JobChange => ({
+  kind: 'wo.tick',
+  workOrderId,
+  number: 'WO-000001',
+  itemId,
+  done,
+  reading: null,
+});
+const complete: JobChange = { kind: 'wo.complete', workOrderId: 'wo-1', number: 'WO-000001', note: null };
 
 describe('OfflineQueue', () => {
   it('saves a change on the phone before anything is sent', async () => {
@@ -33,7 +42,7 @@ describe('OfflineQueue', () => {
     const queue = new OfflineQueue(memoryStore());
     await queue.enqueue(step('s1'));
     await queue.enqueue(step('s2'));
-    await queue.enqueue({ kind: 'job.complete', jobId: 'WO-1' });
+    await queue.enqueue(complete);
     const order: JobChange[] = [];
 
     const result = await queue.flush(async (c) => {
@@ -41,7 +50,7 @@ describe('OfflineQueue', () => {
       return { status: 'sent' };
     });
 
-    expect(order).toEqual([step('s1'), step('s2'), { kind: 'job.complete', jobId: 'WO-1' }]);
+    expect(order).toEqual([step('s1'), step('s2'), complete]);
     expect(result).toEqual({ sent: 3, conflicts: 0, remaining: 0, offline: false });
     expect(queue.getState().pending).toEqual([]);
   });
@@ -70,21 +79,59 @@ describe('OfflineQueue', () => {
   it('reports a conflict with the server’s sentence and carries on with the rest', async () => {
     const queue = new OfflineQueue(memoryStore(), { now: () => new Date('2026-11-24T10:00:00Z') });
     await queue.enqueue(step('s1'));
-    await queue.enqueue({ kind: 'job.complete', jobId: 'WO-1' });
+    await queue.enqueue(complete);
     await queue.enqueue(step('s3'));
     const message = 'Job WO-1 was already completed, so this change was not saved.';
 
     const result = await queue.flush(async (c) =>
-      c.kind === 'job.complete' ? { status: 'conflict', message } : { status: 'sent' },
+      c.kind === 'wo.complete' ? { status: 'conflict', message } : { status: 'sent' },
     );
 
     expect(result).toEqual({ sent: 2, conflicts: 1, remaining: 0, offline: false });
     expect(queue.getState().conflicts).toEqual([
-      expect.objectContaining({ change: { kind: 'job.complete', jobId: 'WO-1' }, message, at: '2026-11-24T10:00:00.000Z' }),
+      expect.objectContaining({ change: complete, message, at: '2026-11-24T10:00:00.000Z' }),
     ]);
 
     await queue.dismissConflict(queue.getState().conflicts[0]!.id);
     expect(queue.getState().conflicts).toEqual([]);
+  });
+
+  it('holds back later changes to a job whose change was refused, and sends the rest', async () => {
+    const queue = new OfflineQueue(memoryStore(), { groupOf: workOrderOf });
+    const start: JobChange = { kind: 'wo.start', workOrderId: 'wo-1', number: 'WO-000001' };
+    await queue.enqueue(start);
+    await queue.enqueue(step('s1'));
+    await queue.enqueue(step('s9', true, 'wo-2'));
+    await queue.enqueue(step('s2'));
+    const message = 'Someone else put this job on hold. Resume it before starting.';
+    const sent: JobChange[] = [];
+
+    const result = await queue.flush(async (c) => {
+      if (c.kind === 'wo.start') return { status: 'conflict', message };
+      sent.push(c);
+      return { status: 'sent' };
+    });
+
+    expect(sent).toEqual([step('s9', true, 'wo-2')]);
+    expect(result).toEqual({ sent: 1, conflicts: 1, remaining: 0, offline: false });
+    const conflicts = queue.getState().conflicts;
+    expect(conflicts.map((c) => [c.change, Boolean(c.heldBack)])).toEqual([
+      [start, false],
+      [step('s1'), true],
+      [step('s2'), true],
+    ]);
+    expect(conflicts[0]!.message).toBe(message);
+    expect(conflicts[1]!.message).toMatch(/earlier change to this job was refused/);
+
+    // After review, "Send again" puts the refused change and the held-back ones back in line, in order.
+    await queue.retryConflict(conflicts[0]!.id);
+    expect(queue.getState().conflicts).toEqual([]);
+    const again: JobChange[] = [];
+    await queue.flush(async (c) => {
+      again.push(c);
+      return { status: 'sent' };
+    });
+    expect(again).toEqual([start, step('s1'), step('s2')]);
   });
 
   it('runs one flush at a time', async () => {

@@ -22,6 +22,8 @@ export type Conflict = {
   change: Change;
   message: string;
   at: string;
+  /** Not sent because an earlier change to the same job was refused. */
+  heldBack?: boolean;
 };
 
 export type QueueState = {
@@ -50,7 +52,8 @@ type Stored = { pending: QueuedChange[]; conflicts: Conflict[] };
  * Changes are saved on the phone first, then sent in the order they were made.
  * - A change that can't reach the server stays first in line and is retried later,
  *   so nothing after it overtakes it.
- * - A change the server refuses (conflict) leaves the line and is reported, and the rest carry on.
+ * - A change the server refuses (conflict) leaves the line and is reported, and the rest carry on,
+ *   except later changes to the same job: they are held back for the technician to review.
  */
 export class OfflineQueue {
   private state: QueueState = { pending: [], conflicts: [], sending: false, offline: false };
@@ -61,7 +64,12 @@ export class OfflineQueue {
 
   constructor(
     private readonly storage: KeyValueStore,
-    private readonly options: { key?: string; now?: () => Date } = {},
+    private readonly options: {
+      key?: string;
+      now?: () => Date;
+      /** Changes in the same group (one work order) wait behind a refused one instead of being sent blindly. */
+      groupOf?: (change: Change) => string | null;
+    } = {},
   ) {}
 
   private get key() {
@@ -117,6 +125,24 @@ export class OfflineQueue {
     return this.flushing;
   }
 
+  /**
+   * Puts a refused change back in line (after the technician reviewed it), together with the changes
+   * to the same job that were held back behind it, in their original order.
+   */
+  async retryConflict(id: string): Promise<void> {
+    const conflict = this.state.conflicts.find((c) => c.id === id);
+    if (!conflict) return;
+    const group = this.options.groupOf?.(conflict.change) ?? null;
+    const again = this.state.conflicts.filter(
+      (c) => c.id === id || (c.heldBack && group !== null && this.options.groupOf?.(c.change) === group),
+    );
+    this.set({
+      conflicts: this.state.conflicts.filter((c) => !again.includes(c)),
+      pending: [...this.state.pending, ...again.map((c) => ({ id: c.id, change: c.change, savedAt: c.at, attempts: 0 }))],
+    });
+    await this.persist();
+  }
+
   async dismissConflict(id: string): Promise<void> {
     this.set({ conflicts: this.state.conflicts.filter((c) => c.id !== id) });
     await this.persist();
@@ -150,9 +176,22 @@ export class OfflineQueue {
         }
         if (result.status === 'conflict') {
           conflicts++;
+          const group = this.options.groupOf?.(current.change) ?? null;
+          const at = this.now().toISOString();
+          const held = group === null ? [] : this.state.pending.filter((p) => p.id !== current.id && this.options.groupOf?.(p.change) === group);
           this.set({
-            pending: without(),
-            conflicts: [...this.state.conflicts, { id: current.id, change: current.change, message: result.message, at: this.now().toISOString() }],
+            pending: this.state.pending.filter((p) => p.id !== current.id && !held.includes(p)),
+            conflicts: [
+              ...this.state.conflicts,
+              { id: current.id, change: current.change, message: result.message, at },
+              ...held.map((p) => ({
+                id: p.id,
+                change: p.change,
+                at,
+                heldBack: true,
+                message: 'Not sent yet: an earlier change to this job was refused. Review the job, then send it again or discard it.',
+              })),
+            ],
           });
         } else {
           sent++;

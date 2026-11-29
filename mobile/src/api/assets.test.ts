@@ -1,5 +1,4 @@
 import { createSender } from '@/offline/send';
-import { MockWorkOrdersApi } from './mock';
 import { createAssetsApi } from './assets';
 import { OfflineError } from './types';
 
@@ -50,11 +49,11 @@ describe('photo sender', () => {
   it('reports the server’s refusal as a conflict', async () => {
     const detail = 'Your company has used its 10 GB of storage. Delete old documents or ask your owner to upgrade.';
     const assets = createAssetsApi('http://x', () => 't', jest.fn(async () => json(409, { detail })));
-    expect(await createSender({ jobs: new MockWorkOrdersApi(), assets })(photo)).toEqual({ status: 'conflict', message: detail });
+    expect(await createSender({ workorders: null, assets })(photo)).toEqual({ status: 'conflict', message: detail });
   });
 
   it('keeps the photo for later when there is no signal', async () => {
     const assets = createAssetsApi('http://x', () => 't', jest.fn(async () => Promise.reject(new TypeError('Network request failed'))));
-    await expect(createSender({ jobs: new MockWorkOrdersApi(), assets })(photo)).rejects.toBeInstanceOf(OfflineError);
+    await expect(createSender({ workorders: null, assets })(photo)).rejects.toBeInstanceOf(OfflineError);
   });
 });
