@@ -242,3 +242,21 @@ describe('Dashboard', () => {
     vi.useRealTimers();
   });
 });
+
+describe('Service history on an asset', () => {
+  it('shows when it was last serviced and links each completed work order', async () => {
+    renderWorkspace('/assets/a2');
+    expect(await screen.findByText('21 Nov 2026')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Service history' }));
+    const link = await screen.findByRole('link', { name: 'WO-000005' });
+    expect(link).toHaveAttribute('href', '/work-orders/wo5');
+    expect(screen.getByText(/Thermostat replaced and tested/)).toBeInTheDocument();
+  });
+
+  it('says when an asset has not been serviced yet', async () => {
+    renderWorkspace('/assets/a3?tab=service');
+    expect(await screen.findByText('No service history yet')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Overview' }));
+    expect(await screen.findByText('Not yet')).toBeInTheDocument();
+  });
+});

@@ -103,6 +103,20 @@ export interface Asset {
   cannotEditReason: string | null;
   cannotMoveReason: string | null;
   cannotRetireReason: string | null;
+  /** When the last work order on it was completed (from Work Orders), or null. */
+  lastServicedAt: string | null;
+}
+
+/** One line of an asset's service history (completed work orders), newest first. */
+export interface AssetHistoryEntry {
+  id: string;
+  at: string;
+  kind: 'work_order_completed' | string;
+  workOrderId: string | null;
+  number: string;
+  title: string;
+  byName: string;
+  details: string;
 }
 
 export type SortKey = 'tag' | 'name' | 'status' | 'updated' | `field:${string}`;
@@ -140,6 +154,7 @@ export interface AssetsApi {
   create(body: NewAsset): Promise<Asset>;
   update(id: string, body: AssetChanges): Promise<Asset>;
   children(id: string): Promise<AssetSummary[]>;
+  history(id: string): Promise<AssetHistoryEntry[]>;
   move(id: string, siteId: string | null, location: string): Promise<Asset>;
   retire(id: string, reason: string): Promise<Asset>;
 }
@@ -207,6 +222,7 @@ export function createAssetApis(gatewayUrl: string, getToken: TokenSource): Asse
       create: (body) => ast('/assets', json('POST', body)),
       update: (id, body) => ast(`/assets/${id}`, json('PUT', body)),
       children: (id) => ast(`/assets/${id}/children`),
+      history: (id) => ast(`/assets/${id}/history`),
       move: (id, siteId, location) => ast(`/assets/${id}/move`, json('POST', { siteId, location })),
       retire: (id, reason) => ast(`/assets/${id}/retire`, json('POST', { reason })),
     },

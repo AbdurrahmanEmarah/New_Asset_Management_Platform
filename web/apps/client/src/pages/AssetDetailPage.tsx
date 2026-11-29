@@ -11,7 +11,7 @@ import { formatDate, formatValue, siteLabel, useLookups } from './assetFormat';
 import { writableSites } from './AssetFormPage';
 import { AuditTab } from './AuditTab';
 import { DocumentsTab } from './DocumentsTab';
-import { AssetWorkOrders } from './AssetWorkOrders';
+import { AssetWorkOrders, ServiceHistory } from './AssetWorkOrders';
 import { RaiseWorkOrderDialog } from './RaiseWorkOrderDialog';
 
 const TABS = [
@@ -19,6 +19,7 @@ const TABS = [
   { key: 'children', label: 'Children' },
   { key: 'workorders', label: 'Work orders' },
   { key: 'documents', label: 'Documents' },
+  { key: 'service', label: 'Service history' },
   { key: 'audit', label: 'Audit' },
 ] as const;
 type TabKey = (typeof TABS)[number]['key'];
@@ -132,6 +133,7 @@ function Detail({ asset, flash, setFlash, reload }: { asset: Asset; flash: strin
                 <div className="kv"><dt>Type</dt><dd>{asset.typeName}</dd></div>
                 <div className="kv"><dt>Site and location</dt><dd>{siteLabel(sites, asset.siteId, asset.location)}</dd></div>
                 <div className="kv"><dt>Part of</dt><dd>{asset.parent ? <Link to={`/assets/${asset.parent.id}`}><span className="mono">{asset.parent.tag}</span> {asset.parent.name}</Link> : '–'}</dd></div>
+                <div className="kv"><dt>Last serviced</dt><dd className="mono">{asset.lastServicedAt ? formatDate(asset.lastServicedAt) : 'Not yet'}</dd></div>
                 <div className="kv"><dt>Added</dt><dd className="mono">{formatDate(asset.createdAt)}</dd></div>
                 <div className="kv"><dt>Last changed</dt><dd className="mono">{formatDate(asset.updatedAt)}</dd></div>
               </dl>
@@ -150,6 +152,7 @@ function Detail({ asset, flash, setFlash, reload }: { asset: Asset; flash: strin
         {tab === 'children' ? <ChildrenTab asset={asset} /> : null}
         {tab === 'workorders' ? <AssetWorkOrders asset={asset} /> : null}
         {tab === 'documents' ? <DocumentsTab asset={asset} uploadReason={editReason} /> : null}
+        {tab === 'service' ? <ServiceHistory asset={asset} /> : null}
         {tab === 'audit' ? <AuditTab subjectId={asset.id} /> : null}
       </div>
 
