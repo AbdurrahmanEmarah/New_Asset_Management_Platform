@@ -72,6 +72,10 @@ export interface WorkOrderQuery {
   overdue: boolean;
   mine: boolean;
   search: string;
+  /** Due on or after this day (YYYY-MM-DD). */
+  dueAfter?: string | null;
+  /** Due before this day, exclusive (YYYY-MM-DD). */
+  dueBefore?: string | null;
   page: number;
   pageSize: number;
 }
@@ -156,6 +160,8 @@ export function createWorkOrdersApi(gatewayUrl: string, getToken: TokenSource): 
       if (q.overdue) p.set('overdue', 'true');
       if (q.mine) p.set('mine', 'true');
       if (q.search.trim()) p.set('search', q.search.trim());
+      if (q.dueAfter) p.set('dueAfter', q.dueAfter);
+      if (q.dueBefore) p.set('dueBefore', q.dueBefore);
       p.set('page', String(q.page));
       p.set('pageSize', String(q.pageSize));
       return request(`/workorders?${p.toString()}`);
