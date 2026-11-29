@@ -233,10 +233,9 @@ public sealed class WorkOrderTests(PlatformStack stack) : AccessTest(stack)
         while (true)
         {
             var result = await ApiAsync(page, method, path, body);
-            // BUG E (reported): until Work Orders has its copy of a new asset it answers 404 "No asset has this
-            // id…" instead of 409 "try again in a few seconds"; wait for that too, for the same 20 seconds.
-            var notYet = (result.Status == 409 && result.Detail.Contains("try again", StringComparison.OrdinalIgnoreCase))
-                || (result.Status == 404 && path.StartsWith("/api/workorders/", StringComparison.Ordinal) && result.Detail.StartsWith("No asset has this id", StringComparison.Ordinal));
+            // New sites and types still reach other services by events, so a 409 "try again in a few seconds" can
+            // happen right after setup. (BUG E is fixed: a brand-new asset no longer answers 404 in Work Orders.)
+            var notYet = result.Status == 409 && result.Detail.Contains("try again", StringComparison.OrdinalIgnoreCase);
             if (!notYet || DateTime.UtcNow > deadline) return result;
             await page.WaitForTimeoutAsync(1000);
         }
