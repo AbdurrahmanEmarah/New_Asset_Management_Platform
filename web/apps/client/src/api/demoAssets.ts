@@ -9,6 +9,7 @@ import type {
   StatusDefinition, Template,
 } from './assets';
 import { UPLOAD_MAX_BYTES, UPLOAD_TYPES } from './assets';
+import { createDemoWorkOrdersApi } from './demoWorkOrders';
 
 const invalid = (errors: Record<string, string[]>) => new ApiError(400, 'Fix the highlighted fields and try again.', errors);
 const clone = <T,>(v: T): T => structuredClone(v);
@@ -84,6 +85,7 @@ export interface DemoAssetOptions {
 }
 
 export function createDemoAssetApis(options: DemoAssetOptions = {}): AssetApis {
+  const workorders = createDemoWorkOrdersApi({ now: options.now });
   const now = options.now ?? (() => new Date());
   const maxAssets = options.maxAssets === undefined ? 2000 : options.maxAssets;
   const limitSentence = (n: number) => `Your plan allows ${n.toLocaleString('en-US')} assets and all ${n.toLocaleString('en-US')} are in use. Retire assets you no longer need, or ask your Owner about a bigger plan.`;
@@ -207,6 +209,7 @@ export function createDemoAssetApis(options: DemoAssetOptions = {}): AssetApis {
   const usedBytes = () => docs.reduce((n, d) => n + d.sizeBytes, 0);
 
   return {
+    workorders,
     catalog: {
       types: async (includeArchived) => clone(types.filter((t) => includeArchived || !t.isArchived)),
       type: async (id) => clone(findType(id)),

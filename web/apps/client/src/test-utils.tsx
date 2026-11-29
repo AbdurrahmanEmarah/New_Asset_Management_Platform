@@ -4,6 +4,7 @@ import type { AccessApi } from './api/access';
 import { createDemoAccessApi, type DemoOptions } from './api/demo';
 import type { AssetApis } from './api/assets';
 import { createDemoAssetApis, type DemoAssetOptions } from './api/demoAssets';
+import { createDemoWorkOrdersApi, type DemoWorkOptions } from './api/demoWorkOrders';
 import { Workspace } from './App';
 
 /** Renders the signed-in workspace at a path, on the in-memory API (spied on, so calls can be checked). */
@@ -17,17 +18,18 @@ function spyAll<T extends object>(target: T): T {
 
 export interface WorkspaceOptions extends DemoOptions {
   api?: Partial<AccessApi>;
-  assets?: DemoAssetOptions & { catalog?: Partial<AssetApis['catalog']>; assets?: Partial<AssetApis['assets']>; documents?: Partial<AssetApis['documents']> };
+  assets?: DemoAssetOptions & { catalog?: Partial<AssetApis['catalog']>; assets?: Partial<AssetApis['assets']>; documents?: Partial<AssetApis['documents']>; workorders?: Partial<AssetApis['workorders']>; work?: DemoWorkOptions };
 }
 
 export function renderWorkspace(path: string, options: WorkspaceOptions = {}) {
   const { api: overrides, assets: assetOptions = {}, ...demo } = options;
-  const { catalog: catalogOverrides, assets: assetsOverrides, documents: documentsOverrides, ...assetDemo } = assetOptions;
+  const { catalog: catalogOverrides, assets: assetsOverrides, documents: documentsOverrides, workorders: workOverrides, work, ...assetDemo } = assetOptions;
   const demoAssets = createDemoAssetApis({ now: () => new Date('2026-11-24T12:00:00Z'), ...assetDemo });
   const assetApis: AssetApis = {
     catalog: spyAll({ ...demoAssets.catalog, ...catalogOverrides }),
     assets: spyAll({ ...demoAssets.assets, ...assetsOverrides }),
     documents: spyAll({ ...demoAssets.documents, ...documentsOverrides }),
+    workorders: spyAll({ ...createDemoWorkOrdersApi({ now: () => new Date('2026-11-29T12:00:00Z'), ...work }), ...workOverrides }),
   };
   const base = createDemoAccessApi({ now: () => new Date('2026-11-24T12:00:00Z'), ...demo });
   const api = { ...base, ...overrides } as AccessApi;

@@ -7,6 +7,7 @@
 import { createHttp, type TokenSource } from '../../../../shared/api/http';
 import type { FieldDefinition, FieldInput, StatusDefinition, StatusInput, StatusMeaning, Template } from '../../../../shared/catalog/types';
 import type { UsageState } from '../../../../shared/ui';
+import { createWorkOrdersApi, type WorkOrdersApi } from './workorders';
 
 export * from '../../../../shared/catalog/types';
 
@@ -166,7 +167,7 @@ export interface DocumentsApi {
   usage(): Promise<StorageUsage>;
 }
 
-export interface AssetApis { catalog: CatalogApi; assets: AssetsApi; documents: DocumentsApi }
+export interface AssetApis { catalog: CatalogApi; assets: AssetsApi; documents: DocumentsApi; workorders: WorkOrdersApi }
 
 export function createAssetApis(gatewayUrl: string, getToken: TokenSource): AssetApis {
   const base = gatewayUrl.replace(/\/$/, '');
@@ -209,6 +210,7 @@ export function createAssetApis(gatewayUrl: string, getToken: TokenSource): Asse
       move: (id, siteId, location) => ast(`/assets/${id}/move`, json('POST', { siteId, location })),
       retire: (id, reason) => ast(`/assets/${id}/retire`, json('POST', { reason })),
     },
+    workorders: createWorkOrdersApi(gatewayUrl, getToken),
     documents: {
       list: (assetId) => doc(`/assets/${assetId}/documents`),
       upload: (assetId, file) => {
