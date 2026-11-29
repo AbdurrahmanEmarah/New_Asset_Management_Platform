@@ -16,7 +16,7 @@ describe('Settings › Roles & permissions', () => {
     const list = await screen.findByRole('group', { name: 'Roles' });
     const tech = within(list).getByRole('button', { name: /^Technician/ });
     expect(tech).toHaveTextContent('1 person');
-    expect(tech).toHaveTextContent('4 of 18 permissions');
+    expect(tech).toHaveTextContent('4 of 20 permissions');
     expect(within(list).getByRole('button', { name: /^Owner/ })).toHaveTextContent('All permissions');
   });
 

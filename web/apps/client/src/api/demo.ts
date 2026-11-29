@@ -16,8 +16,9 @@ export const CATALOG: PermissionArea[] = [
     { key: 'assets.read', label: 'View assets' }, { key: 'assets.write', label: 'Create and edit assets' },
     { key: 'assets.transfer', label: 'Transfer between sites' }, { key: 'assets.dispose', label: 'Retire or dispose' }] },
   { key: 'workorders', title: 'Work orders', permissions: [
-    { key: 'workorders.read', label: 'View work orders' }, { key: 'workorders.create', label: 'Raise requests and work orders' },
-    { key: 'workorders.assign', label: 'Assign technicians' }, { key: 'workorders.complete', label: 'Complete and sign off' }] },
+    { key: 'workorders.read', label: 'View work orders' }, { key: 'workorders.request', label: 'Raise work requests' },
+    { key: 'workorders.approve', label: 'Approve and cancel work' }, { key: 'workorders.assign', label: 'Assign technicians' },
+    { key: 'workorders.complete', label: 'Complete and sign off' }, { key: 'workorders.close', label: 'Close and reopen work' }] },
   { key: 'maintenance', title: 'Maintenance', permissions: [
     { key: 'pm.manage', label: 'Manage preventive schedules' }, { key: 'checklists.manage', label: 'Edit inspection checklists' }] },
   { key: 'inventory', title: 'Inventory', permissions: [
@@ -50,13 +51,13 @@ const ROLE_SEEDS: StoredRole[] = [
   builtIn('admin', 'Admin', ALL_PERMISSIONS, 'Runs the workspace: users, roles, sites, asset types, modules and integrations.'),
   builtIn('assetmgr', 'Asset Manager', ['assets.read', 'assets.write', 'assets.transfer', 'assets.dispose', 'workorders.read', 'inventory.read', 'reports.view'],
     'Owns the asset register: adds, edits, moves and retires assets.'),
-  builtIn('planner', 'Maintenance Planner', ['assets.read', 'workorders.read', 'workorders.create', 'workorders.assign', 'workorders.complete', 'pm.manage', 'checklists.manage', 'inventory.read', 'reports.view'],
+  builtIn('planner', 'Maintenance Planner', ['assets.read', 'workorders.read', 'workorders.request', 'workorders.approve', 'workorders.assign', 'workorders.complete', 'workorders.close', 'pm.manage', 'checklists.manage', 'inventory.read', 'reports.view'],
     'Plans the work: raises and assigns work orders and keeps preventive schedules up to date.'),
   builtIn('tech', 'Technician', ['assets.read', 'workorders.read', 'workorders.complete', 'inventory.read'],
     'Does the work, mostly in the field app: sees their own jobs, records readings and completes them.'),
   builtIn('store', 'Storekeeper', ['assets.read', 'workorders.read', 'inventory.read', 'inventory.write'],
     'Looks after parts: receives deliveries, issues parts to jobs and keeps stock counts right.'),
-  builtIn('req', 'Requester', ['assets.read', 'workorders.create'], 'Anyone who reports a fault. They can see assets and raise a request, nothing more.'),
+  builtIn('req', 'Requester', ['assets.read', 'workorders.request'], 'Anyone who reports a fault. They can see assets and raise a request, nothing more.'),
   builtIn('viewer', 'Viewer / Auditor', ['assets.read', 'workorders.read', 'inventory.read', 'reports.view', 'audit.view'],
     'Read-only access to the register, work history, reports and the audit log.'),
 ];
