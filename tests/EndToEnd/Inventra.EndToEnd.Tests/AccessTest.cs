@@ -58,7 +58,7 @@ public abstract class AccessTest(PlatformStack stack) : BrowserTest(stack)
         await CreateClientAsync(Page, company, slug, ownerEmail: ownerEmail);
         var owner = await NewPageAsync();
         await JoinAsync(owner, await NewOwnerLinkAsync(company), ownerEmail, "Ola", "Owner", company);
-        await Expect(owner.GetByRole(AriaRole.Heading, new() { Name = "Assets", Level = 1 })).ToBeVisibleAsync();
+        await Expect(owner.GetByRole(AriaRole.Heading, new() { Name = "Dashboard", Level = 1 })).ToBeVisibleAsync();
         return (company, owner);
     }
 

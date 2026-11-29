@@ -53,7 +53,7 @@ public sealed class AccessGapsTests(PlatformStack stack) : AccessTest(stack)
         await Expect(Page.GetByText($"{company} is active again.")).ToBeVisibleAsync();
 
         // ClientReactivated reaches Access by event: reload like a person would, for up to 20 seconds.
-        var users = owner.GetByRole(AriaRole.Heading, new() { Name = "Assets", Level = 1 });
+        var users = owner.GetByRole(AriaRole.Heading, new() { Name = "Dashboard", Level = 1 });
         var deadline = DateTime.UtcNow.AddSeconds(20);
         while (true)
         {
