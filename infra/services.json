@@ -26,7 +26,8 @@
         "tenancy",
         "catalog",
         "assets",
-        "documents"
+        "documents",
+        "workorders"
       ]
     },
     {
@@ -54,6 +55,15 @@
       "usesBlobStorage": true,
       "subscribesTo": [
         "tenancy"
+      ]
+    },
+    {
+      "name": "workorders",
+      "project": "src/Services/WorkOrders/Inventra.WorkOrders/Inventra.WorkOrders.csproj",
+      "database": "workordersdb",
+      "usesBlobStorage": false,
+      "subscribesTo": [
+        "assets"
       ]
     }
   ],

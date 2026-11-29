@@ -20,5 +20,6 @@
     <ProjectReference Include="..\..\Services\Catalog\Inventra.Catalog\Inventra.Catalog.csproj" />
     <ProjectReference Include="..\..\Services\Assets\Inventra.Assets\Inventra.Assets.csproj" />
     <ProjectReference Include="..\..\Services\Documents\Inventra.Documents\Inventra.Documents.csproj" />
+    <ProjectReference Include="..\..\Services\WorkOrders\Inventra.WorkOrders\Inventra.WorkOrders.csproj" />
   </ItemGroup>
 </Project>
