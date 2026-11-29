@@ -57,8 +57,12 @@ Milestone 04. The contract is [workorders](contracts/workorders.openapi.json). T
 
 | Event | From → to | What happens |
 |---|---|---|
-| `AssetChanged` | Assets → Work Orders | On create, edit, move and retire. Work Orders keeps its copy; older news is ignored. |
-| `AssetsRequested` | Work Orders → Assets | Sent once for a client from before Work Orders existed. Assets re-sends `AssetChanged` for every asset. Until the copies arrive, work order requests answer 409 "still being loaded, try again in a few seconds". |
+| `AssetChanged` | Assets → Work Orders | On create, edit, move and retire. Work Orders keeps its copy with one upsert, so parallel or repeated deliveries are safe and older news (an earlier `changedAt`) never overwrites newer. |
+| `AssetsRequested` | Work Orders → Assets | Sent once for a client from before Work Orders existed. Assets re-sends `AssetChanged` for every asset. |
+
+**An asset Work Orders has no copy of yet** (brand new, or from before Work Orders existed): Work Orders asks Assets for it (`GET /assets/{id}` with the caller's token) and keeps the answer, so work can be raised on it at once.
+- Only an asset that Assets doesn't show the caller (it doesn't exist, or it's at another site) answers 404.
+- If Assets can't answer (it's down, or the caller lacks "View assets"), the request answers 409 "This asset is still being loaded into work orders. Try again in a few seconds."
 | `WorkOrderStatusChanged` | Work Orders → Notifications | Each status move or reassignment, with the requester, assignee and actor ids. |
 | `WorkOrderOverdue` | Work Orders → Notifications | Once per open, past-due work order per day, from the hourly background run. |
 | `WorkOrderCompleted` | Work Orders → Assets | Assets sets `lastServicedAt` and adds an entry to `GET /assets/{id}/history`. Redelivery adds nothing. |

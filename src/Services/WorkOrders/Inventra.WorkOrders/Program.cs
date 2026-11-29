@@ -19,6 +19,8 @@ builder.AddInventraMessaging("workorders", "workordersdb", typeof(Program).Assem
 builder.AddClientAccess("workorders");
 builder.Services.AddHttpClient<IPeopleDirectory, AccessPeopleDirectory>(c =>
     c.BaseAddress = new Uri(builder.Configuration["Services:Access:Url"] ?? "https+http://access"));
+builder.Services.AddHttpClient<IAssetLookup, AssetsServiceLookup>(c =>
+    c.BaseAddress = new Uri(builder.Configuration["Services:Assets:Url"] ?? "https+http://assets"));
 builder.Services.AddScoped<PmGenerator>();
 builder.Services.AddScoped<OverdueScanner>();
 builder.Services.AddHostedService<PmGeneratorService>();

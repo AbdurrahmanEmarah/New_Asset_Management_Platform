@@ -264,10 +264,52 @@ public sealed class WorkOrderTests(WorkOrdersApi api)
         var client = Guid.NewGuid();
         var planner = api.Client(api.Member(client, "Early Planner", [], Planner));
         var unknown = Guid.NewGuid();
-        Assert.Contains("still being loaded", await Problem(await planner.PostAsJsonAsync("/workorders", new { assetId = unknown, title = "Leak" }, Ct), HttpStatusCode.Conflict));
+        Assert.Equal("No asset has this id, or it's at a site your role doesn't cover.",
+            await Problem(await planner.PostAsJsonAsync("/workorders", new { assetId = unknown, title = "Leak" }, Ct), HttpStatusCode.NotFound));
         await api.Events.WaitForAsync<AssetsRequested>(e => e.ClientId == client && e.Service == "workorders");
         await Problem(await planner.PostAsJsonAsync("/workorders", new { assetId = unknown, title = "Leak" }, Ct), HttpStatusCode.NotFound);
         Assert.Single(api.Events.All<AssetsRequested>(), e => e.ClientId == client);
+    }
+
+    [Fact]
+    public async Task A_brand_new_asset_can_get_work_before_its_news_arrives()
+    {
+        var w = await WorldAsync();
+        var fresh = Guid.NewGuid();
+        api.Assets.Add(new AssetFacts(fresh, "PMP-0077", "Brand new pump", Guid.NewGuid(), w.Site, null, DateTimeOffset.UtcNow));
+        var wo = await RaiseAsync(w.Requester, fresh);
+        Assert.Equal(("PMP-0077", w.Site), (wo.Asset.Tag, wo.SiteId));
+
+        // The news arrives late, with the same facts: nothing changes, nothing fails.
+        await api.AssetAsync(w.Client, w.Site, tag: "PMP-0077", id: fresh, at: DateTimeOffset.UtcNow.AddSeconds(-5));
+        Assert.Equal("PMP-0077", (await Read<WorkOrderResponse>(await w.Requester.GetAsync($"/workorders/{wo.Id}", Ct))).Asset.Tag);
+
+        var elsewhere = Guid.NewGuid();
+        api.Assets.Add(new AssetFacts(elsewhere, "PMP-0078", "Pump elsewhere", Guid.NewGuid(), Guid.NewGuid(), null, DateTimeOffset.UtcNow));
+        await Problem(await w.Requester.PostAsJsonAsync("/workorders", new { assetId = elsewhere, title = "Leak" }, Ct), HttpStatusCode.NotFound);
+
+        var unreachable = Guid.NewGuid();
+        api.Assets.Unavailable(unreachable);
+        Assert.Equal("This asset is still being loaded into work orders. Try again in a few seconds.",
+            await Problem(await w.Requester.PostAsJsonAsync("/workorders", new { assetId = unreachable, title = "Leak" }, Ct), HttpStatusCode.Conflict));
+    }
+
+    [Fact]
+    public async Task Asset_news_delivered_in_parallel_or_out_of_order_keeps_the_newest()
+    {
+        var client = Guid.NewGuid();
+        var site = Guid.NewGuid();
+        var asset = Guid.NewGuid();
+        var start = DateTimeOffset.UtcNow;
+        var news = Enumerable.Range(0, 10)
+            .Select(i => new AssetChanged(client, asset, "PMP-0100", $"Pump v{i}", Guid.NewGuid(), site, false, start.AddSeconds(i)))
+            .Reverse().ToList();
+        await Task.WhenAll(news.Concat(news).Select(api.DeliverAsync));
+        Assert.DoesNotContain(api.Logs.Lines, l => l.Message.Contains("pk_assets"));
+
+        var planner = api.Client(api.Member(client, "Pat Planner", [site], Planner));
+        var wo = await RaiseAsync(planner, asset);
+        Assert.Equal("Pump v9", (await Read<WorkOrderPage>(await planner.GetAsync("/workorders", Ct))).Items.Single(i => i.Id == wo.Id).Asset.Name);
     }
 
     [Fact]

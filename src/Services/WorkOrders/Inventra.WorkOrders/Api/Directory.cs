@@ -35,36 +35,102 @@ internal sealed class AccessPeopleDirectory(HttpClient http) : IPeopleDirectory
     }
 }
 
-/// <summary>Work Orders' copy of the client's assets, with the one-off backfill from Assets.</summary>
+/// <summary>What Assets says about one asset, for the moment before its AssetChanged arrives.</summary>
+public sealed record AssetFacts(Guid Id, string Tag, string Name, Guid TypeId, Guid? SiteId, DateTimeOffset? RetiredAt, DateTimeOffset UpdatedAt);
+
+public enum AssetLookupResult { Found, NotFound, Unavailable }
+
+/// <summary>
+/// Asks Assets (GET /assets/{id}) with the caller's own token, so Assets applies its own site scope.
+/// Used only when Work Orders has no copy of the asset yet.
+/// </summary>
+public interface IAssetLookup
+{
+    Task<(AssetLookupResult Result, AssetFacts? Asset)> FindAsync(HttpContext http, Guid assetId, CancellationToken ct);
+}
+
+internal sealed class AssetsServiceLookup(HttpClient http, ILogger<AssetsServiceLookup> log) : IAssetLookup
+{
+    public async Task<(AssetLookupResult, AssetFacts?)> FindAsync(HttpContext context, Guid assetId, CancellationToken ct)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, $"/assets/{assetId}");
+            request.Headers.TryAddWithoutValidation("Authorization", context.Request.Headers.Authorization.ToString());
+            var pass = context.Request.Headers["X-Support-Pass"].ToString();
+            if (pass.Length > 0) request.Headers.TryAddWithoutValidation("X-Support-Pass", pass);
+            using var response = await http.SendAsync(request, ct);
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return (AssetLookupResult.NotFound, null);
+            if (!response.IsSuccessStatusCode)
+            {
+                log.LogWarning("Assets answered {Status} for asset {AssetId}; treating it as not loaded yet.", (int)response.StatusCode, assetId);
+                return (AssetLookupResult.Unavailable, null);
+            }
+
+            return (AssetLookupResult.Found, await response.Content.ReadFromJsonAsync<AssetFacts>(ct));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            log.LogWarning(ex, "Couldn't reach Assets for asset {AssetId}; treating it as not loaded yet.", assetId);
+            return (AssetLookupResult.Unavailable, null);
+        }
+    }
+}
+
+/// <summary>Work Orders' copy of the client's assets, with the backfill from Assets.</summary>
 internal static class AssetCopies
 {
+    public static IResult StillLoading() =>
+        Problems.Conflict("This asset is still being loaded into work orders. Try again in a few seconds.");
+
     /// <summary>
-    /// The asset, or the problem to answer. A client from before Work Orders existed has no copies yet:
-    /// the first request asks Assets for them (AssetsRequested) and answers "try again in a few seconds".
+    /// The asset, or the problem to answer. With no copy yet (a brand-new asset whose AssetChanged hasn't
+    /// arrived, or a client from before Work Orders existed), Work Orders asks Assets directly and keeps
+    /// the answer; only an asset Assets doesn't show the caller is 404. A client with no copies at all also
+    /// gets its full backfill (AssetsRequested), once.
     /// </summary>
-    public static async Task<(AssetCopy? Asset, IResult? Problem)> FindAsync(Guid? assetId, ClientCaller caller, WorkOrdersDbContext db, IMessageBus bus, TimeProvider clock, CancellationToken ct)
+    public static async Task<(AssetCopy? Asset, IResult? Problem)> FindAsync(Guid? assetId, HttpContext http, ClientCaller caller, WorkOrdersDbContext db,
+        IMessageBus bus, IAssetLookup lookup, TimeProvider clock, CancellationToken ct)
     {
         if (assetId is null) return (null, new FieldErrors().Add("assetId", "Choose the asset the work is on.").ToResult());
         var asset = await db.Assets.AsNoTracking().FirstOrDefaultAsync(a => a.AssetId == assetId, ct);
-        if (asset is not null)
+        if (asset is null)
         {
-            if (!caller.HasAt("workorders.read", asset.SiteId) && !caller.HasAt("workorders.request", asset.SiteId))
-                return (null, NoSuchAsset());
-            return (asset, null);
+            var state = await db.Clients.SingleOrDefaultAsync(ct);
+            if (state?.AssetsRequestedAt is null)
+            {
+                var now = clock.GetUtcNow();
+                if (state is null) db.Clients.Add(state = ClientState.Create(caller.TenantId));
+                state.AssetsRequested(now);
+                await db.SaveChangesAsync(ct);
+                await bus.PublishAsync(new AssetsRequested(caller.TenantId, "workorders", now));
+            }
+
+            var (result, facts) = await lookup.FindAsync(http, assetId.Value, ct);
+            if (result == AssetLookupResult.NotFound) return (null, NoSuchAsset());
+            if (result == AssetLookupResult.Unavailable || facts is null) return (null, StillLoading());
+            await ApplyAsync(db, caller.TenantId, facts.Id, facts.Tag, facts.Name, facts.TypeId, facts.SiteId, facts.RetiredAt is not null, facts.UpdatedAt, ct);
+            asset = await db.Assets.AsNoTracking().FirstAsync(a => a.AssetId == assetId, ct);
         }
 
-        var state = await db.Clients.SingleOrDefaultAsync(ct);
-        if (state?.AssetsRequestedAt is null)
-        {
-            var now = clock.GetUtcNow();
-            if (state is null) db.Clients.Add(state = ClientState.Create(caller.TenantId));
-            state.AssetsRequested(now);
-            await db.SaveChangesAsync(ct);
-            await bus.PublishAsync(new AssetsRequested(caller.TenantId, "workorders", now));
-            return (null, Problems.Conflict("Your company's assets are still being loaded into work orders. Try again in a few seconds."));
-        }
+        if (!caller.HasAt("workorders.read", asset.SiteId) && !caller.HasAt("workorders.request", asset.SiteId))
+            return (null, NoSuchAsset());
+        return (asset, null);
+    }
 
-        return (null, NoSuchAsset());
+    /// <summary>
+    /// Saves news about an asset (an upsert: parallel or late deliveries are safe). When the asset moved
+    /// site, its open work orders move with it, so site scope keeps following the asset.
+    /// </summary>
+    public static async Task ApplyAsync(WorkOrdersDbContext db, Guid tenantId, Guid assetId, string tag, string name, Guid typeId, Guid? siteId,
+        bool retired, DateTimeOffset at, CancellationToken ct)
+    {
+        var before = await db.Assets.AsNoTracking().Where(a => a.AssetId == assetId).Select(a => new { a.SiteId }).FirstOrDefaultAsync(ct);
+        if (!await db.UpsertAssetAsync(tenantId, assetId, tag, name, typeId, siteId, retired, at, ct)) return;
+        if (before is null || before.SiteId == siteId) return;
+        var open = await db.WorkOrders.Where(w => w.AssetId == assetId && w.SiteId != siteId && WorkOrder.OpenStatuses.Contains(w.Status)).ToListAsync(ct);
+        foreach (var w in open) w.MoveToSite(siteId);
+        await db.SaveChangesAsync(ct);
     }
 
     public static IResult NoSuchAsset() => Problems.NotFound("No asset has this id, or it's at a site your role doesn't cover.");

@@ -173,9 +173,9 @@ public static class WorkOrderEndpoints
     }
 
     internal static async Task<IResult> Assignees(Guid? assetId, HttpContext http, ClientCaller caller, WorkOrdersDbContext db, IMessageBus bus,
-        IPeopleDirectory people, TimeProvider clock, CancellationToken ct)
+        IPeopleDirectory people, IAssetLookup assetLookup, TimeProvider clock, CancellationToken ct)
     {
-        var (asset, problem) = await AssetCopies.FindAsync(assetId, caller, db, bus, clock, ct);
+        var (asset, problem) = await AssetCopies.FindAsync(assetId, http, caller, db, bus, assetLookup, clock, ct);
         if (asset is null) return problem!;
         var list = await people.WhoCanAsync(http, CompletePermission, asset.SiteId, ct);
         return TypedResults.Ok(list.OrderBy(p => p.Name).Select(p => new PersonResponse(p.UserId, p.Name)).ToList());
@@ -210,10 +210,10 @@ public static class WorkOrderEndpoints
     }
 
     internal static async Task<IResult> Raise(
-        RaiseWorkOrderRequest request, ClientCaller caller, WorkOrdersDbContext db, IDbContextOutbox<WorkOrdersDbContext> outbox, IMessageBus bus,
-        TimeProvider clock, CancellationToken ct)
+        RaiseWorkOrderRequest request, HttpContext http, ClientCaller caller, WorkOrdersDbContext db, IDbContextOutbox<WorkOrdersDbContext> outbox, IMessageBus bus,
+        IAssetLookup assetLookup, TimeProvider clock, CancellationToken ct)
     {
-        var (asset, problem) = await AssetCopies.FindAsync(request.AssetId, caller, db, bus, clock, ct);
+        var (asset, problem) = await AssetCopies.FindAsync(request.AssetId, http, caller, db, bus, assetLookup, clock, ct);
         if (asset is null) return problem!;
         if (asset.Retired) return Problems.Conflict($"{asset.Tag} is retired, so no new work can be raised on it.");
         if (!caller.HasAt(Request, asset.SiteId)) return Problems.Forbidden(NeedPermission(Request));

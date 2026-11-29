@@ -93,8 +93,8 @@ public static class ScheduleEndpoints
             checklist.Select(c => new ChecklistTemplateItem(c.Text.Trim(), string.IsNullOrWhiteSpace(c.Unit) ? null : c.Unit.Trim())).ToList());
     }
 
-    internal static async Task<IResult> Create(ScheduleRequest request, ClientCaller caller, WorkOrdersDbContext db, IDbContextOutbox<WorkOrdersDbContext> outbox,
-        IMessageBus bus, TimeProvider clock, CancellationToken ct)
+    internal static async Task<IResult> Create(ScheduleRequest request, HttpContext http, ClientCaller caller, WorkOrdersDbContext db, IDbContextOutbox<WorkOrdersDbContext> outbox,
+        IMessageBus bus, IAssetLookup assetLookup, TimeProvider clock, CancellationToken ct)
     {
         var errors = new FieldErrors();
         IntervalUnit unit = IntervalUnit.Months;
@@ -107,7 +107,7 @@ public static class ScheduleEndpoints
         if (request.AssetId is not null)
         {
             if (request.AssetTypeId is not null) errors.Add("assetTypeId", "Target one asset, or an asset type at a site, not both.");
-            var (asset, problem) = await AssetCopies.FindAsync(request.AssetId, caller, db, bus, clock, ct);
+            var (asset, problem) = await AssetCopies.FindAsync(request.AssetId, http, caller, db, bus, assetLookup, clock, ct);
             if (asset is null) return problem!;
             if (asset.Retired) return Problems.Conflict($"{asset.Tag} is retired, so it doesn't need planned maintenance.");
             siteId = asset.SiteId;
@@ -195,10 +195,10 @@ public static class ScheduleEndpoints
     internal static async Task<IResult> Run(ClientCaller caller, PmGenerator generator, CancellationToken ct) =>
         TypedResults.Ok(await generator.RunAsync(caller.TenantId, ct));
 
-    internal static async Task<IResult> ListReadings(Guid assetId, string? unit, ClientCaller caller, WorkOrdersDbContext db, IMessageBus bus,
-        TimeProvider clock, CancellationToken ct)
+    internal static async Task<IResult> ListReadings(Guid assetId, string? unit, HttpContext http, ClientCaller caller, WorkOrdersDbContext db, IMessageBus bus,
+        IAssetLookup assetLookup, TimeProvider clock, CancellationToken ct)
     {
-        var (asset, problem) = await AssetCopies.FindAsync(assetId, caller, db, bus, clock, ct);
+        var (asset, problem) = await AssetCopies.FindAsync(assetId, http, caller, db, bus, assetLookup, clock, ct);
         if (asset is null) return problem!;
         var query = db.Readings.AsNoTracking().Where(r => r.AssetId == assetId);
         if (!string.IsNullOrWhiteSpace(unit)) query = query.Where(r => r.Unit == unit.Trim());
@@ -206,10 +206,10 @@ public static class ScheduleEndpoints
         return TypedResults.Ok(rows.Select(ReadingResponse.From).ToList());
     }
 
-    internal static async Task<IResult> AddReading(Guid assetId, ReadingRequest request, ClientCaller caller, WorkOrdersDbContext db,
-        IDbContextOutbox<WorkOrdersDbContext> outbox, IMessageBus bus, TimeProvider clock, CancellationToken ct)
+    internal static async Task<IResult> AddReading(Guid assetId, ReadingRequest request, HttpContext http, ClientCaller caller, WorkOrdersDbContext db,
+        IDbContextOutbox<WorkOrdersDbContext> outbox, IMessageBus bus, IAssetLookup assetLookup, TimeProvider clock, CancellationToken ct)
     {
-        var (asset, problem) = await AssetCopies.FindAsync(assetId, caller, db, bus, clock, ct);
+        var (asset, problem) = await AssetCopies.FindAsync(assetId, http, caller, db, bus, assetLookup, clock, ct);
         if (asset is null) return problem!;
         if (!caller.HasAt(Request, asset.SiteId) && !caller.HasAt(Complete, asset.SiteId))
             return Problems.Forbidden($"You need the \"{PermissionNames.Of(Request)}\" or \"{PermissionNames.Of(Complete)}\" permission at this asset's site to record readings.");

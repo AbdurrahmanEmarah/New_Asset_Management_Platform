@@ -119,6 +119,21 @@ public sealed class WorkOrdersDbContext(DbContextOptions<WorkOrdersDbContext> op
         });
     }
 
+    /// <summary>
+    /// Saves news about an asset in one statement, so two deliveries at once can't both insert. Older
+    /// news (an earlier changedAt) never overwrites newer. True when this news was applied.
+    /// </summary>
+    public async Task<bool> UpsertAssetAsync(Guid tenantId, Guid assetId, string tag, string name, Guid typeId, Guid? siteId, bool retired,
+        DateTimeOffset at, CancellationToken ct) =>
+        await Database.ExecuteSqlAsync($"""
+            INSERT INTO assets (asset_id, tenant_id, tag, name, type_id, site_id, retired, changed_at)
+            VALUES ({assetId}, {tenantId}, {tag}, {name}, {typeId}, {siteId}, {retired}, {at})
+            ON CONFLICT (asset_id) DO UPDATE SET
+                tag = excluded.tag, name = excluded.name, type_id = excluded.type_id, site_id = excluded.site_id,
+                retired = excluded.retired, changed_at = excluded.changed_at
+            WHERE assets.changed_at <= excluded.changed_at
+            """, ct) == 1;
+
     /// <summary>Puts the client on the background run's list (PM generation and overdue notices), once.</summary>
     public Task VisitClientAsync(Guid tenantId, CancellationToken ct) =>
         Database.ExecuteSqlAsync($"INSERT INTO pm_clients (client_id) VALUES ({tenantId}) ON CONFLICT DO NOTHING", ct);

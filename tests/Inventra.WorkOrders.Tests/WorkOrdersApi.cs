@@ -22,6 +22,7 @@ public sealed class WorkOrdersApi : ServiceApi<Program>
     protected override Type[] ObservedHandlers => [typeof(ObservedWorkOrderEvents)];
 
     public FakePeople People { get; } = new();
+    public FakeAssets Assets { get; } = new();
 
     protected override void Configure(IWebHostBuilder builder)
     {
@@ -30,6 +31,8 @@ public sealed class WorkOrdersApi : ServiceApi<Program>
         {
             s.RemoveAll<IPeopleDirectory>();
             s.AddSingleton<IPeopleDirectory>(People);
+            s.RemoveAll<IAssetLookup>();
+            s.AddSingleton<IAssetLookup>(Assets);
         });
     }
 
@@ -66,6 +69,24 @@ public sealed class WorkOrdersApi : ServiceApi<Program>
 
     public static async Task<WorkOrderResponse> MoveAsync(HttpClient client, Guid id, string action, object? body = null) =>
         await Read<WorkOrderResponse>(await client.PostAsJsonAsync($"/workorders/{id}/{action}", body ?? new { }));
+}
+
+/// <summary>Stands in for Assets GET /assets/{id}: assets Assets has but whose AssetChanged hasn't arrived.</summary>
+public sealed class FakeAssets : IAssetLookup
+{
+    private readonly ConcurrentDictionary<Guid, AssetFacts> _assets = new();
+    private readonly ConcurrentDictionary<Guid, bool> _down = new();
+
+    public void Add(AssetFacts asset) => _assets[asset.Id] = asset;
+
+    /// <summary>Assets doesn't answer for this asset (down, or the caller can't read assets).</summary>
+    public void Unavailable(Guid assetId) => _down[assetId] = true;
+
+    public Task<(AssetLookupResult Result, AssetFacts? Asset)> FindAsync(HttpContext http, Guid assetId, CancellationToken ct) =>
+        Task.FromResult<(AssetLookupResult, AssetFacts?)>(
+            _down.ContainsKey(assetId) ? (AssetLookupResult.Unavailable, null)
+            : _assets.TryGetValue(assetId, out var a) ? (AssetLookupResult.Found, a)
+            : (AssetLookupResult.NotFound, null));
 }
 
 /// <summary>Stands in for Access /internal/people: who holds workorders.complete at which sites.</summary>
