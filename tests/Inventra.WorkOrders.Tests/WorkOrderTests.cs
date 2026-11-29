@@ -230,6 +230,11 @@ public sealed class WorkOrderTests(WorkOrdersApi api)
         Assert.Equal(["Pump noise"], await Titles(w.Tech, ""));
         Assert.Equal(["Valve stuck"], await Titles(w.Requester, ""));
         Assert.Empty(await Titles(w.Planner, $"?siteId={Guid.NewGuid()}"));
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        Assert.Equal(["Overdue inspection"], await Titles(w.Planner, $"?dueAfter={today.AddDays(-1):yyyy-MM-dd}&dueBefore={today:yyyy-MM-dd}"));
+        Assert.Empty(await Titles(w.Planner, $"?dueAfter={today:yyyy-MM-dd}&status=requested"));
+        Assert.Equal(["Overdue inspection"], await Titles(w.Planner, $"?dueBefore={today.AddDays(7):yyyy-MM-dd}"));
+        Assert.Contains("later than dueAfter", (await FieldErrors(await w.Planner.GetAsync($"/workorders?dueAfter={today:yyyy-MM-dd}&dueBefore={today:yyyy-MM-dd}", Ct)))["dueBefore"][0]);
 
         var page = await Read<WorkOrderPage>(await w.Planner.GetAsync("/workorders?page=2&pageSize=2", Ct));
         Assert.Equal((3, 2, 2, "Overdue inspection"), (page.Total, page.Page, page.PageSize, page.Items.Single().Title));
