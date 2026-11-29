@@ -6,19 +6,20 @@ import { createDemoAccessApi } from './api/demo';
 import { renderWorkspace } from './test-utils';
 
 describe('Client shell', () => {
-  it('shows the company name and opens the asset register by default', async () => {
+  it('shows the company name and opens the dashboard by default', async () => {
     renderWorkspace('/');
     expect(await screen.findByText('Gulf Facilities Co.', { selector: '.topbar-company' })).toBeInTheDocument();
-    expect(await screen.findByRole('heading', { name: 'Assets', level: 1 })).toBeInTheDocument();
-    expect(window.location.pathname).toBe('/assets');
+    expect(await screen.findByRole('heading', { name: 'Dashboard', level: 1 })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/dashboard');
     const main = screen.getByRole('navigation', { name: 'Main' });
-    expect(within(main).getByRole('link', { name: 'Assets' })).toHaveClass('top-on');
+    expect(within(main).getByRole('link', { name: 'Dashboard' })).toHaveClass('top-on');
   });
 
   it('marks parts not built yet as Soon and says when they arrive', async () => {
     renderWorkspace('/settings/users');
     const main = await screen.findByRole('navigation', { name: 'Main' });
-    for (const label of ['Dashboard', 'Work orders', 'Inventory', 'Reports']) {
+    for (const label of ['Inventory', 'Reports']) {
+      expect(within(main).getByRole('link', { name: 'Work orders' })).toBeInTheDocument();
       expect(within(main).getByRole('link', { name: 'Assets' })).toBeInTheDocument();
       const item = within(main).getByText(label).closest('.top')!;
       expect(item).toHaveAttribute('aria-disabled', 'true');
@@ -66,7 +67,7 @@ describe('Client shell', () => {
     renderWorkspace('/', { api: { me } });
     expect(await screen.findByText(/Your profile didn't load: Can't reach the server/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByRole('heading', { name: 'Assets', level: 1 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Dashboard', level: 1 })).toBeInTheDocument();
   });
 
   it('uses the theme saved on the profile, and saves a new choice there', async () => {

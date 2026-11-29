@@ -6,15 +6,18 @@ import { useLoad } from '../../../../shared/hooks';
 import { Button, Dialog, Field, Notice, StatusPill } from '../../../../shared/ui';
 import type { Asset } from '../api/assets';
 import { useAssetApis } from '../api/context';
-import { readOnlyReason, sitesWith, useMe } from '../me';
+import { needs, readOnlyReason, sitesWith, useMe } from '../me';
 import { formatDate, formatValue, siteLabel, useLookups } from './assetFormat';
 import { writableSites } from './AssetFormPage';
 import { AuditTab } from './AuditTab';
 import { DocumentsTab } from './DocumentsTab';
+import { AssetWorkOrders } from './AssetWorkOrders';
+import { RaiseWorkOrderDialog } from './RaiseWorkOrderDialog';
 
 const TABS = [
   { key: 'overview', label: 'Overview' },
   { key: 'children', label: 'Children' },
+  { key: 'workorders', label: 'Work orders' },
   { key: 'documents', label: 'Documents' },
   { key: 'audit', label: 'Audit' },
 ] as const;
@@ -50,7 +53,7 @@ function Detail({ asset, flash, setFlash, reload }: { asset: Asset; flash: strin
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const tab = (TABS.some((t) => t.key === params.get('tab')) ? params.get('tab') : 'overview') as TabKey;
-  const [dialog, setDialog] = useState<'move' | 'retire' | null>(null);
+  const [dialog, setDialog] = useState<'move' | 'retire' | 'fault' | null>(null);
   const { sites, people } = useLookups();
 
   const readOnly = readOnlyReason(me);
@@ -85,6 +88,8 @@ function Detail({ asset, flash, setFlash, reload }: { asset: Asset; flash: strin
           <h1>{asset.name}</h1>
           <p className="muted" style={{ margin: '4px 0 0' }}>{siteLabel(sites, asset.siteId, asset.location)}{asset.parent ? ` · part of ${asset.parent.tag}` : ''}</p>
         </div>
+        <Button variant="primary" disabledReason={readOnly ?? (asset.retiredAt ? `${asset.tag} is retired, so faults can't be reported on it.` : null) ?? needs(me, 'workorders.request', 'report faults')}
+          onClick={() => setDialog('fault')}>Report a fault</Button>
         <Button disabledReason={editReason} onClick={() => navigate(`/assets/${asset.id}/edit`)}>Edit</Button>
         <Button disabledReason={moveReason} onClick={() => setDialog('move')}>Move</Button>
         <Button variant="danger" disabledReason={retireReason} onClick={() => setDialog('retire')}>Retire</Button>
@@ -143,10 +148,15 @@ function Detail({ asset, flash, setFlash, reload }: { asset: Asset; flash: strin
           </div>
         ) : null}
         {tab === 'children' ? <ChildrenTab asset={asset} /> : null}
+        {tab === 'workorders' ? <AssetWorkOrders asset={asset} /> : null}
         {tab === 'documents' ? <DocumentsTab asset={asset} uploadReason={editReason} /> : null}
         {tab === 'audit' ? <AuditTab subjectId={asset.id} /> : null}
       </div>
 
+      {dialog === 'fault' ? (
+        <RaiseWorkOrderDialog asset={{ id: asset.id, tag: asset.tag, name: asset.name }} onClose={() => setDialog(null)}
+          onRaised={(w) => navigate(`/work-orders/${w.id}`, { state: { message: `${w.number} was raised for ${asset.tag}.` } })} />
+      ) : null}
       {dialog === 'move' ? <MoveDialog asset={asset} onClose={() => setDialog(null)} onDone={(a) => done(`${a.tag} moved to ${siteLabel(sites, a.siteId, a.location)}.`)} /> : null}
       {dialog === 'retire' ? <RetireDialog asset={asset} onClose={() => setDialog(null)} onDone={(a) => done(`${a.tag} is retired.`)} /> : null}
     </div>
