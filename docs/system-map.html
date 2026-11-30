@@ -90,7 +90,7 @@ a:focus-visible{outline:2px solid var(--action);outline-offset:2px}
     </div>
     <div style="text-align:right">
       <div class="eyebrow">Living document · updated every step</div>
-      <div style="font-family:var(--mono);font-size:14px">Last update: 30 Nov 2026 · Patch 05 ready</div>
+      <div style="font-family:var(--mono);font-size:14px">Last update: 30 Nov 2026 · Patch 06 ready</div>
     </div>
   </header>
 
@@ -139,7 +139,7 @@ a:focus-visible{outline:2px solid var(--action);outline-offset:2px}
         </ul>
       </div>
       <div class="card">
-        <span class="pill p-info"><i></i>Ready for you · patch 05 (Inventory and parts)</span>
+        <span class="pill p-info"><i></i>Ready for you · patch 05 (Inventory and parts) · apply before 06</span>
         <ul>
           <li>Inventory service: parts catalogue, stores at sites, stock per store with min level, reorder quantity and bin</li>
           <li>Append-only stock ledger: receive, issue, return, adjust (with reason), transfer; stock never goes below zero</li>
@@ -150,12 +150,13 @@ a:focus-visible{outline:2px solid var(--action);outline-offset:2px}
         </ul>
       </div>
       <div class="card">
-        <span class="pill p-warn"><i></i>Now · milestone 06 (Search and reports)</span>
+        <span class="pill p-info"><i></i>Ready for you · patch 06 (Search and reports)</span>
         <ul>
           <li>One search box across assets, work orders and parts</li>
           <li>Audit explorer with CSV export</li>
           <li>Reports in CSV and Excel, and Dashboard charts</li>
-          <li>Then 07 integrations and admin, 08 field app release</li>
+          <li>Tests: Search 7 and report tests in each service; 222 web; 34 browser end-to-end</li>
+          <li>Now: milestone 07 (import, API keys, webhooks, admin health, announcements, billing view, branding), then 08 field app release</li>
         </ul>
       </div>
     </div>
@@ -505,6 +506,7 @@ a:focus-visible{outline:2px solid var(--action);outline-offset:2px}
   <section aria-labelledby="changes">
     <h2 id="changes">Change log</h2>
     <div class="log">
+      <div><time>30 Nov 2026, 20:15</time>Patch 06 (search, audit explorer, reports) ready; apply it after patch 05. All 6 CI jobs pass with 34 browser tests. QA found one bug (Reports and Audit log links shown to people without permission), fixed by the Lead. DevOps set up the accent-free search extension for Azure and fixed a missing Assets subscription to work order events (also missing on main, so patch 06 fixes it). Milestone 07 started with Backend.</div>
       <div><time>30 Nov 2026, 14:50</time>Patch 05 (inventory and parts) ready: all 6 CI jobs pass, QA's 29 browser tests found no product bugs, and the Lead ran it in a browser (store, part, receive 5, plan 3 on a job, use 2, complete: issued, stock down, nothing reserved). Milestone 06 (search, audit explorer, reports) has started with Backend.</div>
       <div><time>30 Nov 2026, 13:05</time>Owner approved milestones 05 to 08, one patch each. Milestone 05 (inventory and parts) started: Backend builds the Inventory service (parts, stores per site, stock ledger, parts on work orders, low-stock alerts, purchase requests).</div>
       <div><time>30 Nov 2026</time>Patch 04 is on main and all 6 CI jobs pass. Roadmap to finish: 05 inventory and parts; 06 search, audit explorer, reports and exports; 07 import, API keys, webhooks, admin health and billing, branding; 08 field app release (push, labels, store builds); 09 go-live (Azure staging, Entra, domain, email, backups, load and security checks, first client). Owner decisions needed by go-live: domain, data region, email provider, billing approach, Entra tenants, self-sign-up, Azure budget.</div>
