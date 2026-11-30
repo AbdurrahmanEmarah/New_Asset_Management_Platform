@@ -39,7 +39,7 @@ app.UseAuthorization();
 
 app.MapOpenApi().AllowAnonymous();
 app.MapDefaultEndpoints();
-app.MapGroup("/").RequireClientAccess().MapWorkOrderEndpoints().MapScheduleEndpoints();
+app.MapGroup("/").RequireClientAccess().MapWorkOrderEndpoints().MapScheduleEndpoints().MapReportEndpoints();
 
 app.Run();
 

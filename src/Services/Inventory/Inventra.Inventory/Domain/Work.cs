@@ -14,6 +14,10 @@ public sealed class WorkOrderCopy
     /// <summary>snake_case, as Work Orders sends it: requested, approved, assigned, in_progress, on_hold, completed, closed, cancelled.</summary>
     public string Status { get; private set; } = "";
     public Guid? AssigneeId { get; private set; }
+
+    /// <summary>The asset the work is on (from milestone 06), for parts usage per asset.</summary>
+    public Guid? AssetId { get; private set; }
+    public string AssetTag { get; private set; } = "";
     public DateTimeOffset ChangedAt { get; private set; }
 
     public static readonly string[] OpenStatuses = ["requested", "approved", "assigned", "in_progress", "on_hold"];

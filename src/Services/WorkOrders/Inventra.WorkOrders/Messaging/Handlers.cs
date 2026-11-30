@@ -16,7 +16,7 @@ public static class AssetChangedHandler
     public static async Task Handle(AssetChanged m, WorkOrdersDbContext db, ITenantContext tenant, CancellationToken ct)
     {
         await tenant.UseAsync(m.ClientId, ct);
-        await AssetCopies.ApplyAsync(db, m.ClientId, m.AssetId, m.Tag, m.Name, m.TypeId, m.SiteId, m.Retired, m.OccurredAt, ct);
+        await AssetCopies.ApplyAsync(db, m.ClientId, m.AssetId, m.Tag, m.Name, m.TypeId, m.SiteId, m.Retired, m.OccurredAt, ct, m.TypeName);
     }
 }
 
@@ -27,10 +27,11 @@ public static class SearchIndexRequestedHandler
         Wolverine.EntityFrameworkCore.IDbContextOutbox<WorkOrdersDbContext> outbox, CancellationToken ct)
     {
         await tenant.UseAsync(m.ClientId, ct);
+        var tags = await db.Assets.AsNoTracking().ToDictionaryAsync(a => a.AssetId, a => a.Tag, ct);
         foreach (var w in await db.WorkOrders.AsNoTracking().ToListAsync(ct))
         {
             var status = WorkOrderEndpoints.Snake(w.Status);
-            await outbox.PublishAsync(WorkOrderEndpoints.StatusEvent(w, status, "Search", null, false, w.UpdatedAt));
+            await outbox.PublishAsync(WorkOrderEndpoints.StatusEvent(w, status, "Search", null, false, w.UpdatedAt, tags.GetValueOrDefault(w.AssetId, "")));
         }
 
         await outbox.SaveChangesAndFlushMessagesAsync(ct);

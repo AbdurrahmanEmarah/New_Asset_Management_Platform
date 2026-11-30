@@ -42,7 +42,7 @@ public static class WorkOrderEventsHandler
         Ledger ledger, CancellationToken ct)
     {
         await tenant.UseAsync(m.ClientId, ct);
-        await db.UpsertWorkOrderAsync(m.ClientId, m.WorkOrderId, m.Number, m.Title, m.SiteId, m.To, m.AssigneeId, m.OccurredAt, ct);
+        await db.UpsertWorkOrderAsync(m.ClientId, m.WorkOrderId, m.Number, m.Title, m.SiteId, m.To, m.AssigneeId, m.OccurredAt, ct, m.AssetId, m.AssetTag);
         if (m.To != "cancelled") return;
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);

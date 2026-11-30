@@ -48,7 +48,7 @@ api.AddEndpointFilter(async (context, next) =>
         return Problems.Conflict(ex.Message);
     }
 });
-api.MapCatalogueEndpoints().MapStockEndpoints().MapWorkOrderPartsEndpoints().MapPurchaseEndpoints();
+api.MapCatalogueEndpoints().MapStockEndpoints().MapWorkOrderPartsEndpoints().MapPurchaseEndpoints().MapReportEndpoints();
 
 app.Run();
 

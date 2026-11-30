@@ -10,7 +10,10 @@ using static Inventra.Inventory.Api.Rules;
 namespace Inventra.Inventory.Api;
 
 /// <summary>What Work Orders says about one work order, for the moment before its first event arrives here.</summary>
-public sealed record WorkOrderFacts(Guid Id, string Number, string Title, Guid? SiteId, string Status, WorkOrderPerson? Assignee, DateTimeOffset UpdatedAt);
+public sealed record WorkOrderFacts(Guid Id, string Number, string Title, Guid? SiteId, string Status, WorkOrderPerson? Assignee, DateTimeOffset UpdatedAt,
+    WorkOrderAsset? Asset = null);
+
+public sealed record WorkOrderAsset(Guid Id, string Tag);
 
 public sealed record WorkOrderPerson(Guid UserId, string Name);
 
@@ -93,7 +96,7 @@ public static class WorkOrderPartsEndpoints
             if (result == LookupResult.NotFound) return (null, NoSuchWorkOrder());
             if (result == LookupResult.Unavailable || facts is null)
                 return (null, Problems.Conflict("This work order is still being loaded into inventory. Try again in a few seconds."));
-            await db.UpsertWorkOrderAsync(caller.TenantId, facts.Id, facts.Number, facts.Title, facts.SiteId, facts.Status, facts.Assignee?.UserId, facts.UpdatedAt, ct);
+            await db.UpsertWorkOrderAsync(caller.TenantId, facts.Id, facts.Number, facts.Title, facts.SiteId, facts.Status, facts.Assignee?.UserId, facts.UpdatedAt, ct, facts.Asset?.Id, facts.Asset?.Tag ?? "");
             w = await db.WorkOrders.AsNoTracking().FirstAsync(x => x.WorkOrderId == id, ct);
         }
 

@@ -18,10 +18,35 @@ namespace Inventra.WorkOrders.Api;
 public interface IPeopleDirectory
 {
     Task<IReadOnlyList<PersonInfo>> WhoCanAsync(HttpContext http, string permission, Guid? siteId, CancellationToken ct);
+
+    /// <summary>The company's site names (Access GET /sites, with the caller's token), for reports. Empty if Access can't answer.</summary>
+    Task<IReadOnlyDictionary<Guid, string>> SiteNamesAsync(HttpContext http, CancellationToken ct);
 }
 
-internal sealed class AccessPeopleDirectory(HttpClient http) : IPeopleDirectory
+internal sealed class AccessPeopleDirectory(HttpClient http, ILogger<AccessPeopleDirectory> log) : IPeopleDirectory
 {
+    private sealed record SiteInfo(Guid Id, string Name);
+
+    public async Task<IReadOnlyDictionary<Guid, string>> SiteNamesAsync(HttpContext context, CancellationToken ct)
+    {
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, "/sites");
+            request.Headers.TryAddWithoutValidation("Authorization", context.Request.Headers.Authorization.ToString());
+            var pass = context.Request.Headers["X-Support-Pass"].ToString();
+            if (pass.Length > 0) request.Headers.TryAddWithoutValidation("X-Support-Pass", pass);
+            using var response = await http.SendAsync(request, ct);
+            response.EnsureSuccessStatusCode();
+            var sites = await response.Content.ReadFromJsonAsync<List<SiteInfo>>(ct) ?? [];
+            return sites.ToDictionary(s => s.Id, s => s.Name);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        {
+            log.LogWarning(ex, "Couldn't get site names from Access; the report shows site ids only.");
+            return new Dictionary<Guid, string>();
+        }
+    }
+
     public async Task<IReadOnlyList<PersonInfo>> WhoCanAsync(HttpContext context, string permission, Guid? siteId, CancellationToken ct)
     {
         var url = $"/internal/people?permission={Uri.EscapeDataString(permission)}" + (siteId is { } s ? $"&siteId={s}" : "");
@@ -36,7 +61,7 @@ internal sealed class AccessPeopleDirectory(HttpClient http) : IPeopleDirectory
 }
 
 /// <summary>What Assets says about one asset, for the moment before its AssetChanged arrives.</summary>
-public sealed record AssetFacts(Guid Id, string Tag, string Name, Guid TypeId, Guid? SiteId, DateTimeOffset? RetiredAt, DateTimeOffset UpdatedAt);
+public sealed record AssetFacts(Guid Id, string Tag, string Name, Guid TypeId, Guid? SiteId, DateTimeOffset? RetiredAt, DateTimeOffset UpdatedAt, string TypeName = "");
 
 public enum AssetLookupResult { Found, NotFound, Unavailable }
 
@@ -109,7 +134,7 @@ internal static class AssetCopies
             var (result, facts) = await lookup.FindAsync(http, assetId.Value, ct);
             if (result == AssetLookupResult.NotFound) return (null, NoSuchAsset());
             if (result == AssetLookupResult.Unavailable || facts is null) return (null, StillLoading());
-            await ApplyAsync(db, caller.TenantId, facts.Id, facts.Tag, facts.Name, facts.TypeId, facts.SiteId, facts.RetiredAt is not null, facts.UpdatedAt, ct);
+            await ApplyAsync(db, caller.TenantId, facts.Id, facts.Tag, facts.Name, facts.TypeId, facts.SiteId, facts.RetiredAt is not null, facts.UpdatedAt, ct, facts.TypeName);
             asset = await db.Assets.AsNoTracking().FirstAsync(a => a.AssetId == assetId, ct);
         }
 
@@ -123,10 +148,10 @@ internal static class AssetCopies
     /// site, its open work orders move with it, so site scope keeps following the asset.
     /// </summary>
     public static async Task ApplyAsync(WorkOrdersDbContext db, Guid tenantId, Guid assetId, string tag, string name, Guid typeId, Guid? siteId,
-        bool retired, DateTimeOffset at, CancellationToken ct)
+        bool retired, DateTimeOffset at, CancellationToken ct, string typeName = "")
     {
         var before = await db.Assets.AsNoTracking().Where(a => a.AssetId == assetId).Select(a => new { a.SiteId }).FirstOrDefaultAsync(ct);
-        if (!await db.UpsertAssetAsync(tenantId, assetId, tag, name, typeId, siteId, retired, at, ct)) return;
+        if (!await db.UpsertAssetAsync(tenantId, assetId, tag, name, typeId, siteId, retired, at, ct, typeName)) return;
         if (before is null || before.SiteId == siteId) return;
         var open = await db.WorkOrders.Where(w => w.AssetId == assetId && w.SiteId != siteId && WorkOrder.OpenStatuses.Contains(w.Status)).ToListAsync(ct);
         foreach (var w in open) w.MoveToSite(siteId);

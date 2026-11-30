@@ -234,7 +234,7 @@ public static class WorkOrderEndpoints
             request.DueOn, me, caller.ActorName, checklist, null, approved: false, now);
         db.WorkOrders.Add(w);
         await outbox.PublishAsync(caller.Activity(Service, "workorder.requested", "asset", asset.AssetId, $"Raised {w.Number} on {asset.Tag}: {w.Title}.", now));
-        await outbox.PublishAsync(StatusEvent(w, "", caller.ActorName, caller.Info.UserId, false, now));
+        await outbox.PublishAsync(StatusEvent(w, "", caller.ActorName, caller.Info.UserId, false, now, asset.Tag));
         await outbox.SaveChangesAndFlushMessagesAsync(ct);
         return TypedResults.Created($"/workorders/{w.Id}", await ResponseAsync(w, caller, db, clock, ct));
     }
@@ -258,7 +258,7 @@ public static class WorkOrderEndpoints
         w.Edit(request.Title!, request.Description ?? "", priority!.Value, request.DueOn, now);
         await outbox.PublishAsync(caller.Activity(Service, "workorder.updated", "asset", w.AssetId, $"Changed {w.Number}: {w.Title}.", now));
         // Same status, new details: Search re-indexes the title; Notifications and Inventory see nothing to act on.
-        await outbox.PublishAsync(StatusEvent(w, Snake(w.Status), caller.ActorName, caller.Info.UserId, false, now));
+        await outbox.PublishAsync(await StatusEventAsync(db, w, Snake(w.Status), caller.ActorName, caller.Info.UserId, false, now, ct));
         return await SaveAsync(w, caller, db, outbox, clock, ct);
     }
 
@@ -281,7 +281,7 @@ public static class WorkOrderEndpoints
         await outbox.PublishAsync(caller.Activity(Service, $"workorder.{action}", "asset", w.AssetId, details(w), now));
         var assigneeChanged = w.AssigneeId != assigneeBefore;
         if (w.Status != from || assigneeChanged)
-            await outbox.PublishAsync(StatusEvent(w, Snake(from), caller.ActorName, caller.Info.UserId, assigneeChanged, now));
+            await outbox.PublishAsync(await StatusEventAsync(db, w, Snake(from), caller.ActorName, caller.Info.UserId, assigneeChanged, now, ct));
         if (w.Status == WorkOrderStatus.Completed) await PublishCompletedAsync(w, caller, db, outbox, now);
         return await SaveAsync(w, caller, db, outbox, clock, ct);
     }
@@ -445,9 +445,16 @@ public static class WorkOrderEndpoints
     }
 
     /// <summary>The status event, with the people Notifications needs.</summary>
-    public static WorkOrderStatusChanged StatusEvent(WorkOrder w, string from, string actorName, Guid? actorUserId, bool assigneeChanged, DateTimeOffset now) =>
+    public static WorkOrderStatusChanged StatusEvent(WorkOrder w, string from, string actorName, Guid? actorUserId, bool assigneeChanged, DateTimeOffset now,
+        string assetTag = "") =>
         new(w.TenantId, w.Id, w.Number, w.AssetId, from, Snake(w.Status), actorName, now,
-            w.Title, w.SiteId, w.RequesterId, w.AssigneeId, w.AssigneeName, actorUserId, assigneeChanged);
+            w.Title, w.SiteId, w.RequesterId, w.AssigneeId, w.AssigneeName, actorUserId, assigneeChanged, assetTag);
+
+    /// <summary>The status event with the asset's tag (from Work Orders' copy of the asset).</summary>
+    private static async Task<WorkOrderStatusChanged> StatusEventAsync(WorkOrdersDbContext db, WorkOrder w, string from, string actorName, Guid? actorUserId,
+        bool assigneeChanged, DateTimeOffset now, CancellationToken ct) =>
+        StatusEvent(w, from, actorName, actorUserId, assigneeChanged, now,
+            await db.Assets.AsNoTracking().Where(a => a.AssetId == w.AssetId).Select(a => a.Tag).FirstOrDefaultAsync(ct) ?? "");
 
     public static string Snake(WorkOrderStatus s) => s switch
     {

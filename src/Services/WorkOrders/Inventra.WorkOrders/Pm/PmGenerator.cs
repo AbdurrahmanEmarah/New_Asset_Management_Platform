@@ -80,7 +80,7 @@ public sealed class PmGenerator(WorkOrdersDbContext db, IDbContextOutbox<WorkOrd
         db.WorkOrders.Add(w);
         await outbox.PublishAsync(new ClientActivityRecorded(s.TenantId, "workorders", "pm-generator", ActorName, "system", "workorder.pm_raised",
             "asset", asset.AssetId, $"Raised {w.Number} on {asset.Tag} from the schedule \"{s.Title}\". {why}", null, now));
-        await outbox.PublishAsync(WorkOrderEndpoints.StatusEvent(w, "", ActorName, null, false, now));
+        await outbox.PublishAsync(WorkOrderEndpoints.StatusEvent(w, "", ActorName, null, false, now, asset.Tag));
         return number;
     }
 }

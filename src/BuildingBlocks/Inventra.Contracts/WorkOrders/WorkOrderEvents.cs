@@ -6,13 +6,13 @@ namespace Inventra.Contracts.WorkOrders;
 /// A work order moved from one status to another (statuses in snake_case, e.g. in_progress; From is ""
 /// when it was raised), or was given to someone else (AssigneeChanged, possibly with From == To).
 /// The people fields (Access user ids) let Notifications tell the right person. ActorUserId is null
-/// for the PM generator and under support passes. Fields after OccurredAt were added in milestone 04
-/// and default for older messages.
+/// for the PM generator and under support passes. Fields after OccurredAt were added in milestones 04
+/// (people) and 06 (AssetTag) and default for older messages.
 /// </summary>
 public sealed record WorkOrderStatusChanged(
     Guid ClientId, Guid WorkOrderId, string Number, Guid AssetId, string From, string To, string ActorName, DateTimeOffset OccurredAt,
     string Title = "", Guid? SiteId = null, Guid? RequesterId = null, Guid? AssigneeId = null, string? AssigneeName = null,
-    Guid? ActorUserId = null, bool AssigneeChanged = false);
+    Guid? ActorUserId = null, bool AssigneeChanged = false, string AssetTag = "");
 
 /// <summary>
 /// An open work order is past its due date. Published at most once per work order per day (OnDate, UTC),
