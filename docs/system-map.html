@@ -90,7 +90,7 @@ a:focus-visible{outline:2px solid var(--action);outline-offset:2px}
     </div>
     <div style="text-align:right">
       <div class="eyebrow">Living document · updated every step</div>
-      <div style="font-family:var(--mono);font-size:14px">Last update: 29 Nov 2026 · Patch 04 ready</div>
+      <div style="font-family:var(--mono);font-size:14px">Last update: 30 Nov 2026 · Patch 05 ready</div>
     </div>
   </header>
 
@@ -126,7 +126,7 @@ a:focus-visible{outline:2px solid var(--action);outline-offset:2px}
         </ul>
       </div>
       <div class="card">
-        <span class="pill p-info"><i></i>Ready for you · patch 04 (Work orders and maintenance)</span>
+        <span class="pill p-ok"><i></i>Done · patch 04 (Work orders and maintenance)</span>
         <ul>
           <li>Work Orders service: report a fault, approve, assign to a technician at that site, do the job, complete, close</li>
           <li>Preventive maintenance schedules by calendar or meter reading</li>
@@ -136,6 +136,26 @@ a:focus-visible{outline:2px solid var(--action);outline-offset:2px}
           <li>Dashboard: open, overdue and due this week</li>
           <li>Tests: 21 work order and 7 notification service tests, 174 web, 79 field app, 25 browser end-to-end</li>
           <li>Next: inventory and parts (milestone 05)</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="pill p-info"><i></i>Ready for you · patch 05 (Inventory and parts)</span>
+        <ul>
+          <li>Inventory service: parts catalogue, stores at sites, stock per store with min level, reorder quantity and bin</li>
+          <li>Append-only stock ledger: receive, issue, return, adjust (with reason), transfer; stock never goes below zero</li>
+          <li>Parts on work orders: planned parts are reserved, used parts are issued when the job completes, the rest released</li>
+          <li>Low stock in the bell for storekeepers; purchase requests: submit, approve, receive into stock</li>
+          <li>Field app: parts on a job (offline too) and part label scanning</li>
+          <li>Tests: Inventory 14, Notifications 8; 195 web; 96 field app; 29 browser end-to-end</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="pill p-warn"><i></i>Now · milestone 06 (Search and reports)</span>
+        <ul>
+          <li>One search box across assets, work orders and parts</li>
+          <li>Audit explorer with CSV export</li>
+          <li>Reports in CSV and Excel, and Dashboard charts</li>
+          <li>Then 07 integrations and admin, 08 field app release</li>
         </ul>
       </div>
     </div>
@@ -485,6 +505,9 @@ a:focus-visible{outline:2px solid var(--action);outline-offset:2px}
   <section aria-labelledby="changes">
     <h2 id="changes">Change log</h2>
     <div class="log">
+      <div><time>30 Nov 2026, 14:50</time>Patch 05 (inventory and parts) ready: all 6 CI jobs pass, QA's 29 browser tests found no product bugs, and the Lead ran it in a browser (store, part, receive 5, plan 3 on a job, use 2, complete: issued, stock down, nothing reserved). Milestone 06 (search, audit explorer, reports) has started with Backend.</div>
+      <div><time>30 Nov 2026, 13:05</time>Owner approved milestones 05 to 08, one patch each. Milestone 05 (inventory and parts) started: Backend builds the Inventory service (parts, stores per site, stock ledger, parts on work orders, low-stock alerts, purchase requests).</div>
+      <div><time>30 Nov 2026</time>Patch 04 is on main and all 6 CI jobs pass. Roadmap to finish: 05 inventory and parts; 06 search, audit explorer, reports and exports; 07 import, API keys, webhooks, admin health and billing, branding; 08 field app release (push, labels, store builds); 09 go-live (Azure staging, Entra, domain, email, backups, load and security checks, first client). Owner decisions needed by go-live: domain, data region, email provider, billing approach, Entra tenants, self-sign-up, Azure budget.</div>
       <div><time>29 Nov 2026, 20:30</time>Patch 04 (work orders and maintenance) ready. Backend built Work Orders (life cycle, PM schedules, service history on assets) and Notifications; Web the work order screens, schedules, Dashboard and the bell; Mobile real jobs in the field app with offline queueing; QA 25 browser tests. QA's two bugs (a brand-new asset briefly unknown to Work Orders, and clashing asset updates) are fixed. The Lead ran the whole job in a browser and fixed one wording slip ("startd").</div>
       <div><time>29 Nov 2026</time>Patch 03 is on main and all 6 CI jobs pass (after restoring the run permission on 3 new scripts; from now on the patch steps restore it after <code>git add -A</code>). Milestone 04 approved: work orders, preventive maintenance and in-app notifications. Backend starts first; Inventory moves to milestone 05.</div>
       <div><time>26 Nov 2026, 14:00</time>Patch 03 (configurable assets) sent. All 6 CI jobs pass, and the Lead ran the whole asset journey in a browser on a fresh Keycloak, exactly as you will: template type, asset at a site, photo upload and download, a Technician at another site sees nothing, read-only support pass with every request in the client's audit log, asset meter on the register. Delete the <code>inventra-keycloak</code> volume before running it.</div>
