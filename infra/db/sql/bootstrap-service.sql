@@ -6,7 +6,8 @@
 --   svc_<service>           What the running service signs in as: read and write rows, nothing else.
 --                           It owns no tables, so row-level security policies apply to it.
 --
--- psql variables: dbname, runtime_role, migrator_role, runtime_limit, migrator_limit.
+-- psql variables: dbname, extensions (comma-separated, may be empty), runtime_role, migrator_role,
+-- runtime_limit, migrator_limit.
 -- Passwords come from environment variables, so they never appear on a command line.
 
 \set ON_ERROR_STOP on
@@ -33,3 +34,10 @@ GRANT CONNECT, TEMPORARY, CREATE ON DATABASE :"dbname" TO :"migrator_role";
 -- The migrator creates tables in the public schema; the runtime login may only use them.
 GRANT USAGE, CREATE ON SCHEMA public TO :"migrator_role";
 GRANT USAGE ON SCHEMA public TO :"runtime_role";
+
+-- Extensions the service's migrations use. On Azure only the admin can create them (and only those
+-- allow-listed in azure.extensions, which Bicep sets), so they exist before the migrator's
+-- "CREATE EXTENSION IF NOT EXISTS" runs, which then does nothing.
+SELECT format('CREATE EXTENSION IF NOT EXISTS %I', e)
+FROM unnest(string_to_array(:'extensions', ',')) AS e
+WHERE e <> '' \gexec

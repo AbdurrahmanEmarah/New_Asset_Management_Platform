@@ -151,6 +151,8 @@ var secretNames = {
   migratorPassword: map(services, s => 'pg-${s.name}-migrator-password')
   runtimeConnection: map(services, s => 'cs-${s.name}-runtime')
 }
+// PostgreSQL extensions each service's migrations create (services.json "extensions").
+var serviceExtensions = map(services, s => s.?extensions ?? [])
 var logins = {
   runtime: map(services, s => 'svc_${replace(s.name, '-', '_')}')
   migrator: map(services, s => 'svc_${replace(s.name, '-', '_')}_migrator')
@@ -167,6 +169,7 @@ module postgres 'modules/postgres.bicep' = {
     administratorLogin: postgresAdminLogin
     administratorPassword: vault.getSecret(secretNames.postgresAdmin)
     databases: map(services, s => s.database)
+    extensions: union(flatten(serviceExtensions), [])
     skuName: size.postgresSku
     skuTier: size.postgresTier
     storageSizeGB: size.postgresStorageGB
@@ -326,8 +329,8 @@ module bootstrapJob 'modules/db-job.bicep' = if (deployJobs) {
         { name: 'PGDATABASE', value: 'postgres' }
         { name: 'PGUSER', value: postgresAdminLogin }
         { name: 'PGPASSWORD', secretRef: 'admin-password' }
-        // "service=database" pairs, one per service.
-        { name: 'INVENTRA_DATABASES', value: join(map(services, s => '${s.name}=${s.database}'), ' ') }
+        // "service=database[:extension,...]", one per service.
+        { name: 'INVENTRA_DATABASES', value: join(map(range(0, length(services)), i => '${services[i].name}=${services[i].database}${empty(serviceExtensions[i]) ? '' : ':${join(serviceExtensions[i], ',')}'}'), ' ') }
       ],
       map(services, s => { name: 'PG_${toUpper(replace(s.name, '-', '_'))}_RUNTIME_PASSWORD', secretRef: '${s.name}-runtime' }),
       map(services, s => { name: 'PG_${toUpper(replace(s.name, '-', '_'))}_MIGRATOR_PASSWORD', secretRef: '${s.name}-migrator' })

@@ -54,7 +54,7 @@ db_tools() {
   docker run --rm --network host -e PGHOST -e PGPORT -e PGSSLMODE=disable -e NPGSQL_SSL_MODE=Disable "$@"
 }
 
-databases=$(jq -r '[.services[] | "\(.name)=\(.database)"] | join(" ")' "$manifest")
+databases=$(jq -r '[.services[] | "\(.name)=\(.database)" + (if (.extensions // []) | length > 0 then ":" + ((.extensions) | join(",")) else "" end)] | join(" ")' "$manifest")
 bootstrap_env=(-e INVENTRA_DATABASES="$databases" -e PGDATABASE=postgres -e PGUSER="$admin" -e PGPASSWORD="$admin_password")
 declare -A runtime_pw migrator_pw
 for entry in "${entries[@]}"; do
@@ -108,6 +108,13 @@ for entry in "${entries[@]}"; do
   expect_ok     "$runtime can use the outbox and inbox rows"      "$runtime" "$rpw" "$database" "BEGIN; SELECT count(*) FROM wolverine.wolverine_incoming_envelopes; DELETE FROM wolverine.wolverine_outgoing_envelopes WHERE false; UPDATE wolverine.wolverine_nodes SET id = id WHERE false; SELECT nextval('wolverine.wolverine_node_records_id_seq'); ROLLBACK"
   expect_denied "$runtime cannot create tables in wolverine"      "$runtime" "$rpw" "$database" "CREATE TABLE wolverine.sneaky (id int)"
   expect_denied "$runtime cannot drop wolverine tables"           "$runtime" "$rpw" "$database" "DROP TABLE wolverine.wolverine_dead_letters"
+
+  for extension in $(jq -r --arg s "$service" '.services[] | select(.name == $s) | (.extensions // [])[]' "$manifest"); do
+    expect_ok   "extension $extension exists and $runtime can see it" "$runtime" "$rpw" "$database" "DO \$\$ BEGIN IF NOT EXISTS (SELECT FROM pg_extension WHERE extname = '$extension') THEN RAISE EXCEPTION 'missing'; END IF; END \$\$"
+  done
+  if [ "$service" = search ]; then
+    expect_ok   "$runtime can call unaccent()"                     "$runtime" "$rpw" "$database" "SELECT unaccent('Crème')"
+  fi
 
   echo "Service image signed in as $runtime"
   name="lp-test-$service"
