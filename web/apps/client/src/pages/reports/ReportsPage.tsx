@@ -10,7 +10,7 @@ import { formatMoney, formatQty } from '../../api/inventory';
 import { lastTwelveMonths, periodProblem, type FileFormat, type Period, type UsageGroup } from '../../api/reports';
 import { WORK_STATUS, type WorkOrderStatus } from '../../api/workorders';
 import { can, useMe } from '../../me';
-import { HBarChart, MonthBars } from './Charts';
+import { HBarChart, MonthBars, shortMonth } from './Charts';
 
 const TABS = [
   { key: 'work-orders', label: 'Work orders' },
@@ -25,7 +25,7 @@ type TabKey = (typeof TABS)[number]['key'];
 const one = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
 const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const fmtDay = (iso: string | null) => (iso ? day.format(new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso)) : '–');
-const monthName = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleString('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+const monthName = (m: string) => `${shortMonth(m)} ${m.slice(0, 4)}`;
 
 /** Reports: one page with tabs; the period and site apply to every tab that uses them. */
 export function ReportsPage() {

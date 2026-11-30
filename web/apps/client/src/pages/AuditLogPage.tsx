@@ -154,7 +154,7 @@ export function AuditLogPage() {
                     <td style={{ whiteSpace: 'nowrap' }}>{when.format(new Date(e.at))}</td>
                     <td>
                       {e.actorName}
-                      {e.actorKind !== 'user' ? <> <StatusPill kind={KINDS[e.actorKind].kind}>{KINDS[e.actorKind].label}</StatusPill></> : null}
+                      {e.actorKind === 'support' || e.actorKind === 'platform' ? <> <StatusPill kind={KINDS[e.actorKind].kind}>{KINDS[e.actorKind].label}</StatusPill></> : null}
                       {e.supportPassId ? <div className="muted" style={{ fontSize: 12.5 }}>Under a support pass</div> : null}
                     </td>
                     <td className="mono" style={{ fontSize: 13 }}>{e.action}</td>

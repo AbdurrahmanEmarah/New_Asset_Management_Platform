@@ -4,6 +4,9 @@
  */
 
 const num = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 });
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "2026-09" → "Sep" (fixed names: some browsers write "Sept"). */
+export const shortMonth = (m: string) => MONTHS[Number(m.slice(5, 7)) - 1] ?? m;
 
 export interface Bar { key: string; label: string; value: number | null; note?: string }
 
@@ -42,7 +45,7 @@ export function MonthBars({ points, title }: { points: { month: string; percent:
   const left = 34;
   const plotH = height - top - bottom;
   const slot = (width - left) / Math.max(1, points.length);
-  const label = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' });
+  const label = (m: string) => shortMonth(m);
   return (
     <svg className="chart" viewBox={`0 0 ${width} ${height}`} role="img" preserveAspectRatio="xMinYMin meet"
       aria-label={`${title}: ${points.map((p) => `${label(p.month)} ${p.month.slice(0, 4)} ${p.percent === null ? 'nothing due' : `${num.format(p.percent)}%`}`).join('; ')}`}>
