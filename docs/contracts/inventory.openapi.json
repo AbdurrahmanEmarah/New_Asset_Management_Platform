@@ -774,7 +774,7 @@
         "tags": [
           "Stock movements"
         ],
-        "summary": "The stock ledger, newest first. Filter by storeId, partId, workOrderId and kind.",
+        "summary": "The stock ledger, newest first. Filter by storeId, partId, workOrderId and kind (receive, issue, return, adjust, transfer, transfer_out, transfer_in).",
         "parameters": [
           {
             "name": "storeId",

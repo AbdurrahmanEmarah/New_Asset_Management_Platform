@@ -166,9 +166,11 @@ public static class ReportEndpoints
         if (workOrderId is { } w) query = query.Where(m => m.WorkOrderId == w);
         if (!string.IsNullOrWhiteSpace(kind))
         {
-            if (!Enum.TryParse<MovementKind>(kind.Replace("_", ""), true, out var k) || int.TryParse(kind, out _))
-                return new FieldErrors().Add("kind", "Use receive, issue, return, adjust, transfer_out or transfer_in.").ToResult();
-            query = query.Where(m => m.Kind == k);
+            if (kind.Trim().Equals("transfer", StringComparison.OrdinalIgnoreCase))
+                query = query.Where(m => m.Kind == MovementKind.TransferOut || m.Kind == MovementKind.TransferIn); // both halves of each transfer
+            else if (!Enum.TryParse<MovementKind>(kind.Replace("_", ""), true, out var k) || int.TryParse(kind, out _))
+                return new FieldErrors().Add("kind", "Use receive, issue, return, adjust, transfer (both halves), transfer_out or transfer_in.").ToResult();
+            else query = query.Where(m => m.Kind == k);
         }
 
         var count = await query.CountAsync(ct);

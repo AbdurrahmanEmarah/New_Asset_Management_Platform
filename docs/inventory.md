@@ -21,6 +21,7 @@ Milestone 05. The contract is [inventory](contracts/inventory.openapi.json). Thr
 ## The ledger
 
 - Every change of on hand is a **movement**: receive, issue (optionally to a work order), return, adjust (a counted quantity or a ± change, with a reason), or transfer (an out/in pair sharing a `transferId`).
+- `GET /movements?kind=transfer` lists both halves of transfers; `transfer_out` or `transfer_in` lists one side.
 - The ledger is **append-only**. A database trigger refuses UPDATE and DELETE on `stock_movements` for every login, so corrections are adjustments.
 - **On hand never goes below zero.** A movement that would take it there answers 409 with a sentence ("Only 6 each … are on hand in Main store, so 7 can't be taken out.").
 - Each change locks the part's stock level (`SELECT … FOR UPDATE`) in its transaction, so parallel issues can't spend the same stock (tested with 12 at once).

@@ -130,6 +130,10 @@ public sealed class InventoryTests(InventoryApi api)
         var moved = await Ok<StockChangeResponse>(Post(w.Keeper, "/movements/transfer", new { fromStoreId = w.Store.Id, toStoreId = second.Id, partId = w.Part.Id, quantity = 2 }));
         Assert.Equal((3m, 2m), (moved.Levels[0].OnHand, moved.Levels[1].OnHand));
         Assert.Equal(moved.Movements[0].TransferId, moved.Movements[1].TransferId);
+        var transfers = await Read<MovementPage>(await w.Keeper.GetAsync($"/movements?kind=transfer&partId={w.Part.Id}", Ct));
+        Assert.Equal([MovementKind.TransferIn, MovementKind.TransferOut], transfers.Items.Select(m => m.Kind).OrderByDescending(k => k));
+        Assert.Single((await Read<MovementPage>(await w.Keeper.GetAsync($"/movements?kind=transfer_out&partId={w.Part.Id}", Ct))).Items);
+        Assert.Contains("transfer (both halves)", (await FieldErrors(await w.Keeper.GetAsync("/movements?kind=teleport", Ct)))["kind"][0]);
         Assert.Equal((MovementKind.TransferOut, MovementKind.TransferIn), (moved.Movements[0].Kind, moved.Movements[1].Kind));
 
         var ledger = await Read<MovementPage>(await w.Keeper.GetAsync($"/movements?partId={w.Part.Id}", Ct));
