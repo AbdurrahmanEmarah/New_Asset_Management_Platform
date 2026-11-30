@@ -48,7 +48,8 @@
         "catalog",
         "tenancy",
         "access",
-        "search"
+        "search",
+        "workorders"
       ]
     },
     {
