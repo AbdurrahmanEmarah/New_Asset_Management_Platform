@@ -43,7 +43,7 @@ Milestone 05. The contract is [inventory](contracts/inventory.openapi.json). Thr
 ## Low stock
 
 - When free stock drops below a part's minimum level in a store, Inventory publishes `StockLow`, at most once per part per store per UTC day (recorded in `low_stock_notices`).
-- Notifications turns it into a `low_stock` site notice for everyone whose roles grant `inventory.manage` at the store's site. The link is `/inventory/stock?storeId=…&partId=…`.
+- Notifications turns it into a `low_stock` site notice for everyone whose roles grant `inventory.manage` at the store's site. The link is `/inventory/stock?store=<storeId>&low=1`.
 - `GET /stock?low=true` lists what's low now.
 
 ## Purchase requests

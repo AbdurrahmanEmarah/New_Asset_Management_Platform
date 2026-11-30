@@ -115,7 +115,7 @@ public sealed class NotificationTests(NotificationsApi api)
         var n = Assert.Single((await PageAsync(keeper)).Items);
         Assert.Equal(("low_stock", "Low stock: BRG-6204 Bearing 6204 in Main store"), (n.Kind, n.Title));
         Assert.Equal("1 each free, below the minimum of 4. Reorder 10 each.", n.Body);
-        Assert.Equal($"/inventory/stock?storeId={low.StoreId}&partId={low.PartId}", n.Link);
+        Assert.Equal($"/inventory/stock?store={low.StoreId}&low=1", n.Link);
         Assert.Single((await PageAsync(allSites)).Items);
         Assert.Empty((await PageAsync(elsewhere)).Items);
         Assert.Empty((await PageAsync(planner)).Items);

@@ -243,6 +243,29 @@ public sealed class InventoryTests(InventoryApi api)
     }
 
     [Fact]
+    public async Task Recording_only_the_used_quantity_keeps_the_plan_and_zero_used_releases_everything()
+    {
+        var w = await WorldAsync(stock: 10);
+        var planner = api.Client(Member(w.Client, "Pat Planner", [w.Site], "inventory.read", "workorders.read", "workorders.assign"));
+        var wo = await api.WorkOrderAsync(w.Client, w.Site, "in_progress");
+        var some = (await Ok<WorkOrderPartsResponse>(Post(planner, $"/work-orders/{wo}/parts", new { partId = w.Part.Id, storeId = w.Store.Id, quantity = 4 }))).Lines[0];
+        var other = await Ok<PartResponse>(Post(w.Keeper, "/parts", new { number = "SEAL-1", name = "Seal", unit = "each" }));
+        await Ok<StockChangeResponse>(Post(w.Keeper, "/movements/receive", new { storeId = w.Store.Id, partId = other.Id, quantity = 3 }));
+        var none = (await Ok<WorkOrderPartsResponse>(Post(planner, $"/work-orders/{wo}/parts", new { partId = other.Id, storeId = w.Store.Id, quantity = 2 }))).Lines[1];
+
+        var updated = await Ok<WorkOrderPartsResponse>(planner.PutAsJsonAsync($"/work-orders/{wo}/parts/{some.Id}", new { usedQuantity = 1 }, Ct));
+        Assert.Equal((4m, 1m), (updated.Lines[0].Planned, updated.Lines[0].Used)); // the plan (and its reservation) stays
+        await Ok<WorkOrderPartsResponse>(planner.PutAsJsonAsync($"/work-orders/{wo}/parts/{none.Id}", new { usedQuantity = 0 }, Ct));
+
+        await api.DeliverAsync(new WorkOrderCompleted(w.Client, wo, "WO-000010", Guid.NewGuid(), "Replace bearing", DateTimeOffset.UtcNow, "Pat Planner", 10, []));
+        Assert.Equal((9m, 0m, 9m), Tuple(await LevelAsync(w.Keeper, w.Store.Id, w.Part.Id)));   // 1 issued, 3 released
+        Assert.Equal((3m, 0m, 3m), Tuple(await LevelAsync(w.Keeper, w.Store.Id, other.Id)));     // nothing issued, 2 released
+        var lines = (await Read<WorkOrderPartsResponse>(await planner.GetAsync($"/work-orders/{wo}/parts", Ct))).Lines;
+        Assert.Equal([(PartLineState.Issued, 1m), (PartLineState.Issued, 0m)], lines.Select(l => (l.State, l.Issued)));
+        Assert.Single((await Read<MovementPage>(await w.Keeper.GetAsync($"/movements?workOrderId={wo}", Ct))).Items);
+    }
+
+    [Fact]
     public async Task A_work_order_inventory_has_not_heard_of_is_fetched_from_work_orders()
     {
         var w = await WorldAsync();

@@ -17,7 +17,7 @@ public static class StockNotificationHandler
         var n = Notification.ForAudience(m.ClientId, NotificationEndpoints.StockAudience, m.SiteId, "low_stock",
             $"Low stock: {m.PartNumber} {m.PartName} in {m.StoreName}",
             $"{Math.Max(m.Available, 0):0.###} {m.Unit} free, below the minimum of {m.MinLevel:0.###}.{reorder}",
-            $"/inventory/stock?storeId={m.StoreId}&partId={m.PartId}", $"low_stock:{m.StoreId}:{m.PartId}:{m.OnDate:yyyy-MM-dd}", m.OccurredAt);
+            $"/inventory/stock?store={m.StoreId}&low=1", $"low_stock:{m.StoreId}:{m.PartId}:{m.OnDate:yyyy-MM-dd}", m.OccurredAt);
         await WorkOrderNotificationHandler.SaveAsync([n], db, outbox, ct);
     }
 }
