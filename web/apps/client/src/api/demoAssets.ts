@@ -9,6 +9,7 @@ import type {
   StatusDefinition, Template,
 } from './assets';
 import { UPLOAD_MAX_BYTES, UPLOAD_TYPES } from './assets';
+import { createDemoInventoryApi, workOrderInfo } from './demoInventory';
 import { createDemoNotificationsApi } from './demoNotifications';
 import { createDemoWorkOrdersApi } from './demoWorkOrders';
 
@@ -213,6 +214,7 @@ export function createDemoAssetApis(options: DemoAssetOptions = {}): AssetApis {
   return {
     workorders,
     notifications: createDemoNotificationsApi(),
+    inventory: createDemoInventoryApi({ now: options.now, workOrder: workOrderInfo(workorders) }),
     catalog: {
       types: async (includeArchived) => clone(types.filter((t) => includeArchived || !t.isArchived)),
       type: async (id) => clone(findType(id)),

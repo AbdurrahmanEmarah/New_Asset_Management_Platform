@@ -5,6 +5,7 @@ import type { AppNotification, NotificationsApi } from './notifications';
 const SEEDS: AppNotification[] = [
   { id: 'n1', at: '2026-11-29T11:30:00Z', kind: 'assigned', title: 'WO-000002 was assigned to you', body: 'Condenser fan 2 vibration high · HVAC-000417', link: '/work-orders/wo2', read: false },
   { id: 'n2', at: '2026-11-29T08:00:00Z', kind: 'overdue', title: 'WO-000003 is overdue', body: 'Quarterly chiller service was due 25 Nov 2026.', link: '/work-orders/wo3', read: false },
+  { id: 'n4', at: '2026-11-29T07:00:00Z', kind: 'low_stock', title: 'V-belt A42 is low in HQ main store', body: '3 left; the minimum is 4.', link: '/inventory/stock?low=1', read: true },
   { id: 'n3', at: '2026-11-27T09:00:00Z', kind: 'status_changed', title: 'WO-000005 was completed', body: 'Replace thermostat · Yusuf Rahman', link: '/work-orders/wo5', read: true },
 ];
 

@@ -4,7 +4,7 @@
  */
 import { createHttp, type TokenSource } from '../../../../shared/api/http';
 
-export type NotificationKind = 'assigned' | 'status_changed' | 'overdue';
+export type NotificationKind = 'assigned' | 'status_changed' | 'overdue' | 'low_stock';
 
 export interface AppNotification {
   id: string;

@@ -19,7 +19,7 @@ export const MAIN_NAV: TopItem[] = [
   { label: 'Dashboard', to: '/dashboard' },
   { label: 'Assets', to: '/assets' },
   { label: 'Work orders', to: '/work-orders' },
-  { label: 'Inventory', comingIn: 'Inventory arrives in phase 3.' },
+  { label: 'Inventory', to: '/inventory' },
   { label: 'Reports', comingIn: 'Reports arrive in phase 5.' },
   { label: 'Settings', to: '/settings' },
 ];

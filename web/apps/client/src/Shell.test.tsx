@@ -18,14 +18,15 @@ describe('Client shell', () => {
   it('marks parts not built yet as Soon and says when they arrive', async () => {
     renderWorkspace('/settings/users');
     const main = await screen.findByRole('navigation', { name: 'Main' });
-    for (const label of ['Inventory', 'Reports']) {
+    expect(within(main).getByRole('link', { name: 'Inventory' })).toHaveAttribute('href', '/inventory');
+    for (const label of ['Reports']) {
       expect(within(main).getByRole('link', { name: 'Work orders' })).toBeInTheDocument();
       expect(within(main).getByRole('link', { name: 'Assets' })).toBeInTheDocument();
       const item = within(main).getByText(label).closest('.top')!;
       expect(item).toHaveAttribute('aria-disabled', 'true');
       expect(item).toHaveTextContent('Soon');
     }
-    expect(within(main).getByText('Inventory').closest('.top')).toHaveTextContent('Inventory arrives in phase 3.');
+    expect(within(main).getByText('Reports').closest('.top')).toHaveTextContent('Reports arrive in phase 5.');
     const settings = screen.getByRole('navigation', { name: 'Settings' });
     expect(within(settings).getByText('Company profile').closest('.sidelink')).toHaveAttribute('aria-disabled', 'true');
     expect(within(settings).getByRole('link', { name: 'Roles & permissions' })).toBeInTheDocument();

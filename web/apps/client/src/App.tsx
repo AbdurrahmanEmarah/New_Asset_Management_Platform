@@ -19,6 +19,11 @@ import { inSupportMode, leaveSupport } from './support';
 import { AssetDetailPage } from './pages/AssetDetailPage';
 import { AssetFormPage } from './pages/AssetFormPage';
 import { AssetTypesPage } from './pages/AssetTypesPage';
+import { InventoryLayout } from './pages/inventory/common';
+import { MovementsPage } from './pages/inventory/MovementsPage';
+import { PartDetailPage, PartsPage } from './pages/inventory/PartsPage';
+import { PurchaseDetailPage, PurchasesPage } from './pages/inventory/PurchasesPage';
+import { StockPage, StoresPage } from './pages/inventory/StoresPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { JoinPage } from './pages/JoinPage';
 import { SchedulesPage } from './pages/SchedulesPage';
@@ -146,6 +151,16 @@ export function Workspace({ api, assetApis, onSignOut }: { api: AccessApi; asset
                 <Route path="asset-types" element={<AssetTypesPage />} />
                 <Route path="maintenance" element={<SchedulesPage />} />
                 <Route index element={<Navigate to="users" replace />} />
+              </Route>
+              <Route path="/inventory" element={<InventoryLayout />}>
+                <Route path="parts" element={<PartsPage />} />
+                <Route path="parts/:id" element={<PartDetailPage />} />
+                <Route path="stock" element={<StockPage />} />
+                <Route path="movements" element={<MovementsPage />} />
+                <Route path="purchases" element={<PurchasesPage />} />
+                <Route path="purchases/:id" element={<PurchaseDetailPage />} />
+                <Route path="stores" element={<StoresPage />} />
+                <Route index element={<Navigate to="parts" replace />} />
               </Route>
               <Route path="/dashboard" element={<DashboardPage />} />
               <Route path="/work-orders" element={<WorkOrdersPage />} />

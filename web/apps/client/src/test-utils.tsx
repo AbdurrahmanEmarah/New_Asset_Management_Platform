@@ -4,6 +4,7 @@ import type { AccessApi } from './api/access';
 import { createDemoAccessApi, type DemoOptions } from './api/demo';
 import type { AssetApis } from './api/assets';
 import { createDemoAssetApis, type DemoAssetOptions } from './api/demoAssets';
+import { createDemoInventoryApi, workOrderInfo } from './api/demoInventory';
 import { createDemoNotificationsApi } from './api/demoNotifications';
 import { createDemoWorkOrdersApi, type DemoWorkOptions } from './api/demoWorkOrders';
 import { Workspace } from './App';
@@ -19,19 +20,21 @@ function spyAll<T extends object>(target: T): T {
 
 export interface WorkspaceOptions extends DemoOptions {
   api?: Partial<AccessApi>;
-  assets?: DemoAssetOptions & { catalog?: Partial<AssetApis['catalog']>; assets?: Partial<AssetApis['assets']>; documents?: Partial<AssetApis['documents']>; workorders?: Partial<AssetApis['workorders']>; work?: DemoWorkOptions; notifications?: Partial<AssetApis['notifications']>; noNotifications?: boolean };
+  assets?: DemoAssetOptions & { catalog?: Partial<AssetApis['catalog']>; assets?: Partial<AssetApis['assets']>; documents?: Partial<AssetApis['documents']>; workorders?: Partial<AssetApis['workorders']>; work?: DemoWorkOptions; notifications?: Partial<AssetApis['notifications']>; noNotifications?: boolean; inventory?: Partial<AssetApis['inventory']> };
 }
 
 export function renderWorkspace(path: string, options: WorkspaceOptions = {}) {
   const { api: overrides, assets: assetOptions = {}, ...demo } = options;
-  const { catalog: catalogOverrides, assets: assetsOverrides, documents: documentsOverrides, workorders: workOverrides, work, notifications: notificationOverrides, noNotifications, ...assetDemo } = assetOptions;
+  const { catalog: catalogOverrides, assets: assetsOverrides, documents: documentsOverrides, workorders: workOverrides, work, notifications: notificationOverrides, noNotifications, inventory: inventoryOverrides, ...assetDemo } = assetOptions;
   const demoAssets = createDemoAssetApis({ now: () => new Date('2026-11-24T12:00:00Z'), ...assetDemo });
+  const workorders = spyAll({ ...createDemoWorkOrdersApi({ now: () => new Date('2026-11-29T12:00:00Z'), ...work }), ...workOverrides });
   const assetApis: AssetApis = {
     catalog: spyAll({ ...demoAssets.catalog, ...catalogOverrides }),
     assets: spyAll({ ...demoAssets.assets, ...assetsOverrides }),
     documents: spyAll({ ...demoAssets.documents, ...documentsOverrides }),
     notifications: spyAll({ ...createDemoNotificationsApi({ empty: noNotifications }), ...notificationOverrides }),
-    workorders: spyAll({ ...createDemoWorkOrdersApi({ now: () => new Date('2026-11-29T12:00:00Z'), ...work }), ...workOverrides }),
+    workorders,
+    inventory: spyAll({ ...createDemoInventoryApi({ now: () => new Date('2026-11-29T12:00:00Z'), workOrder: workOrderInfo(workorders) }), ...inventoryOverrides }),
   };
   const base = createDemoAccessApi({ now: () => new Date('2026-11-24T12:00:00Z'), ...demo });
   const api = { ...base, ...overrides } as AccessApi;
