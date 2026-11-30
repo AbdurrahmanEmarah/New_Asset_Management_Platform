@@ -27,7 +27,8 @@
         "catalog",
         "assets",
         "documents",
-        "workorders"
+        "workorders",
+        "inventory"
       ]
     },
     {
@@ -72,6 +73,17 @@
       "database": "notificationsdb",
       "usesBlobStorage": false,
       "subscribesTo": [
+        "workorders",
+        "inventory"
+      ]
+    },
+    {
+      "name": "inventory",
+      "project": "src/Services/Inventory/Inventra.Inventory/Inventra.Inventory.csproj",
+      "database": "inventorydb",
+      "usesBlobStorage": false,
+      "subscribesTo": [
+        "access",
         "workorders"
       ]
     }

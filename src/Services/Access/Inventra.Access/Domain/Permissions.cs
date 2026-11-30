@@ -24,7 +24,8 @@ public static class Permissions
     public const string PmManage = "pm.manage";
     public const string ChecklistsManage = "checklists.manage";
     public const string InventoryRead = "inventory.read";
-    public const string InventoryWrite = "inventory.write";
+    public const string InventoryManage = "inventory.manage";
+    public const string PurchasingApprove = "purchasing.approve";
     public const string ReportsView = "reports.view";
     public const string AuditView = "audit.view";
     public const string UsersManage = "users.manage";
@@ -54,7 +55,8 @@ public static class Permissions
         ]),
         new("inventory", "Inventory", [
             new(InventoryRead, "View parts and stock"),
-            new(InventoryWrite, "Receive and issue parts"),
+            new(InventoryManage, "Manage parts, stores and stock"),
+            new(PurchasingApprove, "Approve purchase requests"),
         ]),
         new("reports", "Reports & audit", [
             new(ReportsView, "View reports"),

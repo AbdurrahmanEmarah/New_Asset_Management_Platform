@@ -49,7 +49,7 @@ public static class WorkOrderNotificationHandler
 
     private static string Text(string status) => status.Replace('_', ' ');
 
-    private static async Task SaveAsync(List<Notification> list, NotificationsDbContext db, IDbContextOutbox<NotificationsDbContext> outbox, CancellationToken ct)
+    internal static async Task SaveAsync(List<Notification> list, NotificationsDbContext db, IDbContextOutbox<NotificationsDbContext> outbox, CancellationToken ct)
     {
         if (list.Count == 0) return;
         var keys = list.Select(n => n.DedupeKey).ToList();

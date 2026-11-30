@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Inventra.Notifications.Api;
 
-/// <summary>Kind: assigned, status_changed or overdue.</summary>
+/// <summary>Kind: assigned, status_changed, overdue or low_stock.</summary>
 public sealed record NotificationResponse(Guid Id, DateTimeOffset At, string Kind, string Title, string Body, string Link, bool Read);
 
 public sealed record NotificationPage(IReadOnlyList<NotificationResponse> Items, int Total, int Unread, int Page, int PageSize);
@@ -32,20 +32,35 @@ public static class NotificationEndpoints
         return app;
     }
 
-    /// <summary>Site notices go to people who can assign work there (planners).</summary>
+    /// <summary>Site notices about work go to people who can assign work there (planners).</summary>
     public const string PlannerAudience = "workorders.assign";
 
-    /// <summary>The notifications this caller may see, or none (support passes, callers with no Access user).</summary>
+    /// <summary>Site notices about stock go to people who manage inventory there (storekeepers).</summary>
+    public const string StockAudience = "inventory.manage";
+
+    private sealed record Audience(bool Member, bool EverySite, List<Guid> Sites);
+
+    private static Audience AudienceOf(ClientCaller caller, string permission)
+    {
+        if (!caller.Has(permission)) return new Audience(false, false, []);
+        var sites = caller.SitesFor(permission);
+        return new Audience(true, sites is null, sites?.ToList() ?? []);
+    }
+
+    /// <summary>
+    /// The notifications this caller may see: their own, plus site notices for the audiences their roles
+    /// put them in at that site. None under a support pass or for callers with no Access user.
+    /// </summary>
     internal static IQueryable<Notification> Mine(NotificationsDbContext db, ClientCaller caller)
     {
         if (caller.IsSupport || caller.Info.UserId is not { } me) return db.Notifications.Where(_ => false);
-        var planner = caller.Has(PlannerAudience);
-        var sites = planner ? caller.SitesFor(PlannerAudience) : null;
-        var everySite = planner && sites is null;
-        var siteList = sites?.ToList() ?? [];
+        var planners = AudienceOf(caller, PlannerAudience);
+        var stock = AudienceOf(caller, StockAudience);
         return db.Notifications.Where(n => n.UserId == me
-            || (planner && n.UserId == null && n.AudiencePermission == PlannerAudience
-                && (everySite || (n.SiteId != null && siteList.Contains(n.SiteId.Value)))));
+            || (n.UserId == null && planners.Member && n.AudiencePermission == PlannerAudience
+                && (planners.EverySite || (n.SiteId != null && planners.Sites.Contains(n.SiteId.Value))))
+            || (n.UserId == null && stock.Member && n.AudiencePermission == StockAudience
+                && (stock.EverySite || (n.SiteId != null && stock.Sites.Contains(n.SiteId.Value)))));
     }
 
     internal static async Task<IResult> List(bool? unreadOnly, int? page, int? pageSize, ClientCaller caller, NotificationsDbContext db, CancellationToken ct)

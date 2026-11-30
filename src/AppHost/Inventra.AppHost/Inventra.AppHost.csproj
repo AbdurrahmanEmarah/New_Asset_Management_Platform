@@ -22,5 +22,6 @@
     <ProjectReference Include="..\..\Services\Documents\Inventra.Documents\Inventra.Documents.csproj" />
     <ProjectReference Include="..\..\Services\WorkOrders\Inventra.WorkOrders\Inventra.WorkOrders.csproj" />
     <ProjectReference Include="..\..\Services\Notifications\Inventra.Notifications\Inventra.Notifications.csproj" />
+    <ProjectReference Include="..\..\Services\Inventory\Inventra.Inventory\Inventra.Inventory.csproj" />
   </ItemGroup>
 </Project>

@@ -14,7 +14,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.AddInventraAuthentication();
 builder.AddTenantDatabase<NotificationsDbContext>("notificationsdb");
-builder.AddInventraMessaging("notifications", "notificationsdb", typeof(Program).Assembly, publishesNamespaceOf: typeof(NotificationCreated), subscribesTo: ["workorders"]);
+builder.AddInventraMessaging("notifications", "notificationsdb", typeof(Program).Assembly, publishesNamespaceOf: typeof(NotificationCreated), subscribesTo: ["workorders", "inventory"]);
 builder.AddClientAccess("notifications");
 builder.Services.AddOpenApi();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower)));
