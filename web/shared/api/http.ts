@@ -79,3 +79,65 @@ export function createHttp(baseUrl: string, getToken: TokenSource) {
     throw new ApiError(response.status, messageFor(response.status, problem), problem?.errors ?? {});
   };
 }
+
+/** A file the server made: its bytes and the name from Content-Disposition. */
+export interface FileDownload { blob: Blob; fileName: string }
+
+/** The filename in a Content-Disposition header (filename*=UTF-8'' first, then filename=), or the fallback. */
+export function fileNameFrom(header: string | null, fallback: string): string {
+  if (!header) return fallback;
+  const star = /filename\*\s*=\s*(?:UTF-8|utf-8)''([^;]+)/.exec(header);
+  if (star?.[1]) {
+    try {
+      return decodeURIComponent(star[1].trim().replace(/^"|"$/g, ''));
+    } catch {
+      // fall through to the plain name
+    }
+  }
+  const plain = /filename\s*=\s*("([^"]*)"|[^;]+)/.exec(header);
+  return (plain?.[2] ?? plain?.[1] ?? fallback).trim() || fallback;
+}
+
+/** Like createHttp, for endpoints that answer with a file. Errors (409 "narrow the filters", say) become ApiError as usual. */
+export function createDownload(baseUrl: string, getToken: TokenSource) {
+  return async function download(path: string, fallbackName: string): Promise<FileDownload> {
+    const token = await getToken();
+    const headers = new Headers();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    sharedHeaders.forEach((value, name) => headers.set(name, value));
+    let response: Response;
+    try {
+      response = await fetch(`${baseUrl}${path}`, { headers });
+    } catch {
+      throw new ApiError(0, "Can't reach the server. Check that the platform is running (the AppHost) and try again.");
+    }
+    if (response.ok) return { blob: await response.blob(), fileName: fileNameFrom(response.headers.get('Content-Disposition'), fallbackName) };
+    let problem: Problem | null = null;
+    try {
+      problem = (await response.json()) as Problem;
+    } catch {
+      problem = null;
+    }
+    throw new ApiError(response.status, messageFor(response.status, problem), problem?.errors ?? {});
+  };
+}
+
+/** Hands a downloaded file to the browser to save. */
+export function saveFile(file: FileDownload): void {
+  const url = URL.createObjectURL(file.blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = file.fileName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+/** "?a=1&b=x" from the values that are set, or "". */
+export function queryString(values: Record<string, string | number | boolean | null | undefined>): string {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(values)) if (v !== null && v !== undefined && v !== '' && v !== false) p.set(k, String(v));
+  const s = p.toString();
+  return s ? `?${s}` : '';
+}

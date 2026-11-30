@@ -38,3 +38,8 @@ export function sitesWith(me: AccessMe, permission: string): 'all' | string[] {
   if (roles.some((r) => r.allSites)) return 'all';
   return [...new Set(roles.flatMap((r) => r.siteIds))];
 }
+
+/** Like needs(), for reading or exporting: a read-only support pass may do it, as may anyone holding the permission. */
+export function readReason(me: AccessMe, permission: string, what: string): string | null {
+  return can(me, permission) || me.supportSession ? null : `You need the ${permission} permission to ${what}. Ask an Admin.`;
+}

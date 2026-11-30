@@ -7,6 +7,9 @@ import { Button, Dialog, Field, Notice } from '../../../../../shared/ui';
 import { useAssetApis } from '../../api/context';
 import { ALL_MOVEMENTS, ALL_PARTS, MOVEMENT_LABELS, formatMoney, formatQty, parseQty, type MovementKind, type StockChange } from '../../api/inventory';
 import { ALL_WORK } from '../../api/workorders';
+import { PERMISSIONS } from '../../api/access';
+import { readReason, useMe } from '../../me';
+import { DownloadButtons } from '../reports/ReportsPage';
 import { ListStates, Pager, formatWhen, useFilters, useManageReason, useStores } from './common';
 
 export type StockAction = 'receive' | 'issue' | 'return' | 'adjust' | 'transfer';
@@ -19,7 +22,8 @@ const ACTIONS: { action: StockAction; label: string }[] = [
 ];
 
 export function MovementsPage() {
-  const { inventory } = useAssetApis();
+  const { inventory, reports } = useAssetApis();
+  const me = useMe();
   const f = useFilters<'store' | 'part' | 'kind'>();
   const { stores } = useStores();
   const [parts] = useLoad(() => inventory.parts({ ...ALL_PARTS, active: null, pageSize: 500 }), [inventory]);
@@ -64,6 +68,10 @@ export function MovementsPage() {
               {(Object.keys(MOVEMENT_LABELS) as MovementKind[]).map((k) => <option key={k} value={k}>{MOVEMENT_LABELS[k]}</option>)}
             </select>
           </label>
+          <div style={{ marginLeft: 'auto' }}>
+            <DownloadButtons what="these movements" label="Export" disabledReason={readReason(me, PERMISSIONS.viewReports, 'export movements')}
+              run={(f) => reports.movementsFile({ storeId: query.storeId, partId: query.partId, kind: query.kind }, f)} />
+          </div>
         </div>
         <ListStates state={page} count={rows.length} reload={reload} noun="movements"
           empty={<><strong>No movements match</strong><span>{query.storeId || query.partId || query.kind ? 'Try other filters.' : 'Receive your first delivery to start the ledger.'}</span></>} />

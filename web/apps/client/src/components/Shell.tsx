@@ -6,6 +6,7 @@ import type { ThemeMode } from '../../../../shared/theme/theme';
 import { ACCESS_LABELS } from '../api/access';
 import { useApi } from '../api/context';
 import { useMe } from '../me';
+import { GlobalSearch } from './GlobalSearch';
 import { NotificationBell } from './NotificationBell';
 
 interface TopItem {
@@ -20,7 +21,7 @@ export const MAIN_NAV: TopItem[] = [
   { label: 'Assets', to: '/assets' },
   { label: 'Work orders', to: '/work-orders' },
   { label: 'Inventory', to: '/inventory' },
-  { label: 'Reports', comingIn: 'Reports arrive in phase 5.' },
+  { label: 'Reports', to: '/reports' },
   { label: 'Settings', to: '/settings' },
 ];
 
@@ -48,6 +49,7 @@ export function Shell({ children, onSignOut }: { children: ReactNode; onSignOut:
             ),
           )}
         </nav>
+        <GlobalSearch />
         <NotificationBell />
         <UserMenu onSignOut={onSignOut} />
       </header>

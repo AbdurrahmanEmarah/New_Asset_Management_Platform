@@ -11,6 +11,8 @@ import type {
 import { UPLOAD_MAX_BYTES, UPLOAD_TYPES } from './assets';
 import { createDemoInventoryApi, workOrderInfo } from './demoInventory';
 import { createDemoNotificationsApi } from './demoNotifications';
+import { createDemoReportsApi } from './demoReports';
+import { createDemoSearchApi } from './demoSearch';
 import { createDemoWorkOrdersApi } from './demoWorkOrders';
 
 const invalid = (errors: Record<string, string[]>) => new ApiError(400, 'Fix the highlighted fields and try again.', errors);
@@ -214,6 +216,8 @@ export function createDemoAssetApis(options: DemoAssetOptions = {}): AssetApis {
   return {
     workorders,
     notifications: createDemoNotificationsApi(),
+    search: createDemoSearchApi(),
+    reports: createDemoReportsApi(),
     inventory: createDemoInventoryApi({ now: options.now, workOrder: workOrderInfo(workorders) }),
     catalog: {
       types: async (includeArchived) => clone(types.filter((t) => includeArchived || !t.isArchived)),
