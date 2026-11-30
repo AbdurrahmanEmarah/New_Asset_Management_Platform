@@ -73,9 +73,13 @@ Scan an asset's QR tag (or type the tag) to open it: name, tag, type, status, lo
 
 **My jobs** lists the work orders assigned to you (Open or Overdue). A job shows its asset (tap to open it), priority, due date, and the moves the server allows: Start, Put on hold (with a reason), Resume and Complete (with an optional note). A move that isn't possible says why. Tick checklist steps; a step with a unit needs its reading first. Add notes, log labour minutes, and add photos (they go to the job's asset). From an asset you can **Report a fault**, if your role lets you raise requests.
 
+## Parts
+
+A job's **Parts** section lists the parts planned on it (from Inventory). **Add a part**: search by number or name, pick a store at the job's site that has it free, then a quantity. "each" takes whole numbers; other units up to 3 decimals ("8,4" works). **Record used** saves the quantity actually used (0 releases the part); **Remove** takes the line off. A part planned without signal is saved on the phone and can be changed once it has been sent. Scanning a part label (the part number in the QR) opens the part with its stock in each store.
+
 ## Offline
 
-Every change (start, hold, resume, complete, ticking a step with its reading, notes, labour, photos) is saved on the phone first and sent in order. Without signal the app shows **"Offline: N changes saved on this phone"** and retries every 15 seconds. If the server refuses a change (for example someone else put the job on hold), the app shows the server's reason and asks you to review the job: later changes to that job wait until you choose **Send again** or **Discard**. Changes to other jobs carry on.
+Every change (start, hold, resume, complete, ticking a step with its reading, notes, labour, parts, photos) is saved on the phone first and sent in order. Without signal the app shows **"Offline: N changes saved on this phone"** and retries every 15 seconds. If the server refuses a change (for example someone else put the job on hold), the app shows the server's reason and asks you to review the job: later changes to that job wait until you choose **Send again** or **Discard**. Changes to other jobs carry on.
 
 To try it, press the Wi-Fi icon on **My jobs**: the sample API then behaves as if there were no signal.
 

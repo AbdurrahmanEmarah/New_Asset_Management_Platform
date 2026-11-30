@@ -21,7 +21,7 @@ export async function renderScreen(ui: ReactElement) {
   const queue = new OfflineQueue(memoryStore(), { groupOf: workOrderOf });
   const result = await render(
     <ThemeProvider initialMode="dark">
-      <OfflineProvider queue={queue} send={(c) => createSender({ workorders: testApi.current, assets: testApi.assets })(c)}>
+      <OfflineProvider queue={queue} send={(c) => createSender({ workorders: testApi.current, assets: testApi.assets, inventory: testApi.inventory })(c)}>
         {ui}
       </OfflineProvider>
     </ThemeProvider>,

@@ -17,6 +17,8 @@ export type WorkOrderSummary = {
   status: WorkOrderStatus;
   priority: Priority;
   asset: AssetRef;
+  /** The asset's site; parts are planned from stores at this site. */
+  siteId: string | null;
   /** yyyy-mm-dd */
   dueOn: string | null;
   overdue: boolean;

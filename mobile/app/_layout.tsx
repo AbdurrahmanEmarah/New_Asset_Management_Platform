@@ -40,8 +40,8 @@ export default function RootLayout() {
 
 /** The offline queue sends with the signed-in person's APIs (sample APIs in demo mode). */
 function SignedInQueue({ children }: { children: ReactNode }) {
-  const { assets, workorders } = useAuth();
-  const send = useMemo(() => createSender({ workorders, assets }), [assets, workorders]);
+  const { assets, workorders, inventory } = useAuth();
+  const send = useMemo(() => createSender({ workorders, assets, inventory }), [assets, workorders, inventory]);
   return <OfflineProvider send={send}>{children}</OfflineProvider>;
 }
 
@@ -58,6 +58,7 @@ function RootStack() {
           <Stack.Screen name="job/[id]/index" />
           <Stack.Screen name="job/[id]/complete" />
           <Stack.Screen name="asset/[id]" />
+          <Stack.Screen name="part/[id]" />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" />

@@ -1,9 +1,10 @@
 import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { demoAssets, demoWorkOrders } from '@/api';
+import { demoAssets, demoInventory, demoWorkOrders } from '@/api';
 import { createAccessApi, type AccessApi } from '@/api/access';
 import { createAssetsApi, type AssetsApi } from '@/api/assets';
+import { createInventoryApi, type InventoryApi } from '@/api/inventory';
 import { createWorkOrdersApi, type WorkOrdersApi } from '@/api/workorders';
 import { isThemeMode } from '@/theme/theme';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -35,6 +36,8 @@ type AuthValue = {
   assets: AssetsApi | null;
   /** Work Orders for the signed-in person (sample data in demo mode); null when signed out. */
   workorders: WorkOrdersApi | null;
+  /** Inventory (parts and stock) for the signed-in person (sample data in demo mode); null when signed out. */
+  inventory: InventoryApi | null;
   /** True when the person may raise requests (workorders.request). */
   canReportFaults: boolean;
 };
@@ -75,6 +78,7 @@ function NoAuth({ children, config }: { children: ReactNode; config: Extract<Aut
       access: null,
       assets: session.status === 'signed-in' ? demoAssets : null,
       workorders: session.status === 'signed-in' ? demoWorkOrders : null,
+      inventory: session.status === 'signed-in' ? demoInventory : null,
       canReportFaults: session.status === 'signed-in',
     }),
     [session, config],
@@ -195,13 +199,14 @@ function KeycloakAuth({
       : null;
 
   const apis = useMemo(() => {
-    if (session.status !== 'signed-in') return { access: null, assets: null, workorders: null, canReportFaults: false };
-    if (session.demo) return { access: null, assets: demoAssets, workorders: demoWorkOrders, canReportFaults: true };
+    if (session.status !== 'signed-in') return { access: null, assets: null, workorders: null, inventory: null, canReportFaults: false };
+    if (session.demo) return { access: null, assets: demoAssets, workorders: demoWorkOrders, inventory: demoInventory, canReportFaults: true };
     const token = session.accessToken;
     return {
       access: accessFor(token),
       assets: createAssetsApi(config.apiUrl, () => token),
       workorders: createWorkOrdersApi(config.apiUrl, () => token),
+      inventory: createInventoryApi(config.apiUrl, () => token),
       canReportFaults: session.me?.permissions.includes('workorders.request') ?? false,
     };
   }, [session, accessFor, config.apiUrl]);
