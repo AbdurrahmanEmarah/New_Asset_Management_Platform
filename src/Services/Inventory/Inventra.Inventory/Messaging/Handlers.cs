@@ -110,3 +110,14 @@ public static class WorkOrderEventsHandler
     private static ClientActivityRecorded Activity(Guid clientId, string action, Guid workOrderId, string details, DateTimeOffset now) =>
         new(clientId, "inventory", "inventory", ActorName, "system", action, "work_order", workOrderId, details.Length > 2000 ? details[..2000] : details, null, now);
 }
+
+/// <summary>Search's first index of the client: every part again.</summary>
+public static class SearchIndexRequestedHandler
+{
+    public static async Task Handle(Contracts.Search.SearchIndexRequested m, InventoryDbContext db, ITenantContext tenant, IDbContextOutbox<InventoryDbContext> outbox, CancellationToken ct)
+    {
+        await tenant.UseAsync(m.ClientId, ct);
+        foreach (var p in await db.Parts.AsNoTracking().ToListAsync(ct)) await outbox.PublishAsync(CatalogueEndpoints.Changed(p, p.UpdatedAt));
+        await outbox.SaveChangesAndFlushMessagesAsync(ct);
+    }
+}

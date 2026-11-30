@@ -26,6 +26,7 @@ var documentsDb = postgres.AddDatabase("documentsdb");
 var workordersDb = postgres.AddDatabase("workordersdb");
 var notificationsDb = postgres.AddDatabase("notificationsdb");
 var inventoryDb = postgres.AddDatabase("inventorydb");
+var searchDb = postgres.AddDatabase("searchdb");
 
 // File storage for Documents: Azurite (the Azure Storage emulator) locally, Azure Blob in Azure.
 var blobs = builder.AddAzureStorage("storage")
@@ -94,6 +95,7 @@ var workorders = ClientService<Projects.Inventra_WorkOrders>("workorders", worko
 var notifications = ClientService<Projects.Inventra_Notifications>("notifications", notificationsDb);
 var inventory = ClientService<Projects.Inventra_Inventory>("inventory", inventoryDb)
     .WithReference(workorders).WaitFor(workorders);
+var search = ClientService<Projects.Inventra_Search>("search", searchDb);
 
 var gateway = builder.AddProject<Projects.Inventra_Gateway>("gateway")
     .WithReference(tenancy).WaitFor(tenancy)
@@ -104,6 +106,7 @@ var gateway = builder.AddProject<Projects.Inventra_Gateway>("gateway")
     .WithReference(workorders).WaitFor(workorders)
     .WithReference(notifications).WaitFor(notifications)
     .WithReference(inventory).WaitFor(inventory)
+    .WithReference(search).WaitFor(search)
     .WithEnvironment("Auth__Platform__Authority", platformIssuer)
     .WithEnvironment("Auth__Platform__RequireHttpsMetadata", "false")
     .WithEnvironment("Auth__Tenant__Authority", tenantIssuer)

@@ -257,6 +257,8 @@ public static class WorkOrderEndpoints
         var now = clock.GetUtcNow();
         w.Edit(request.Title!, request.Description ?? "", priority!.Value, request.DueOn, now);
         await outbox.PublishAsync(caller.Activity(Service, "workorder.updated", "asset", w.AssetId, $"Changed {w.Number}: {w.Title}.", now));
+        // Same status, new details: Search re-indexes the title; Notifications and Inventory see nothing to act on.
+        await outbox.PublishAsync(StatusEvent(w, Snake(w.Status), caller.ActorName, caller.Info.UserId, false, now));
         return await SaveAsync(w, caller, db, outbox, clock, ct);
     }
 

@@ -15,7 +15,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.AddInventraAuthentication();
 builder.AddTenantDatabase<InventoryDbContext>("inventorydb");
-builder.AddInventraMessaging("inventory", "inventorydb", typeof(Program).Assembly, publishesNamespaceOf: typeof(StockLow), subscribesTo: ["access", "workorders"]);
+builder.AddInventraMessaging("inventory", "inventorydb", typeof(Program).Assembly, publishesNamespaceOf: typeof(StockLow), subscribesTo: ["access", "workorders", "search"]);
 builder.AddClientAccess("inventory");
 builder.Services.AddHttpClient<IWorkOrderLookup, WorkOrdersServiceLookup>(c =>
     c.BaseAddress = new Uri(builder.Configuration["Services:WorkOrders:Url"] ?? "https+http://workorders"));

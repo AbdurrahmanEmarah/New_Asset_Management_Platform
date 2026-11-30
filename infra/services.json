@@ -28,7 +28,8 @@
         "assets",
         "documents",
         "workorders",
-        "inventory"
+        "inventory",
+        "search"
       ]
     },
     {
@@ -46,7 +47,8 @@
       "subscribesTo": [
         "catalog",
         "tenancy",
-        "access"
+        "access",
+        "search"
       ]
     },
     {
@@ -64,7 +66,8 @@
       "database": "workordersdb",
       "usesBlobStorage": false,
       "subscribesTo": [
-        "assets"
+        "assets",
+        "search"
       ]
     },
     {
@@ -84,7 +87,20 @@
       "usesBlobStorage": false,
       "subscribesTo": [
         "access",
-        "workorders"
+        "workorders",
+        "search"
+      ]
+    },
+    {
+      "name": "search",
+      "project": "src/Services/Search/Inventra.Search/Inventra.Search.csproj",
+      "database": "searchdb",
+      "usesBlobStorage": false,
+      "subscribesTo": [
+        "access",
+        "assets",
+        "workorders",
+        "inventory"
       ]
     }
   ],

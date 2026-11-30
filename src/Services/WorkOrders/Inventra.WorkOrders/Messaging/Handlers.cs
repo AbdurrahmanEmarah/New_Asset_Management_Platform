@@ -19,3 +19,20 @@ public static class AssetChangedHandler
         await AssetCopies.ApplyAsync(db, m.ClientId, m.AssetId, m.Tag, m.Name, m.TypeId, m.SiteId, m.Retired, m.OccurredAt, ct);
     }
 }
+
+/// <summary>Search's first index of the client: every work order again, as it is now (same status in From and To).</summary>
+public static class SearchIndexRequestedHandler
+{
+    public static async Task Handle(Contracts.Search.SearchIndexRequested m, WorkOrdersDbContext db, ITenantContext tenant,
+        Wolverine.EntityFrameworkCore.IDbContextOutbox<WorkOrdersDbContext> outbox, CancellationToken ct)
+    {
+        await tenant.UseAsync(m.ClientId, ct);
+        foreach (var w in await db.WorkOrders.AsNoTracking().ToListAsync(ct))
+        {
+            var status = WorkOrderEndpoints.Snake(w.Status);
+            await outbox.PublishAsync(WorkOrderEndpoints.StatusEvent(w, status, "Search", null, false, w.UpdatedAt));
+        }
+
+        await outbox.SaveChangesAndFlushMessagesAsync(ct);
+    }
+}

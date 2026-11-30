@@ -13,3 +13,7 @@ public sealed record StockLow(
 
 /// <summary>Inventory has no copy of this client's sites yet (a client from before Inventory existed). Access re-sends them.</summary>
 public sealed record InventorySitesRequested(Guid ClientId, DateTimeOffset RequestedAt);
+
+/// <summary>A part was added or changed in the catalogue (Search indexes it).</summary>
+public sealed record PartChanged(
+    Guid ClientId, Guid PartId, string Number, string Name, string Category, string Unit, bool Active, DateTimeOffset OccurredAt);

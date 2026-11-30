@@ -38,6 +38,8 @@ public static class CatalogueEndpoints
 
     // ---- parts ----------------------------------------------------------------------------------
 
+    internal static PartChanged Changed(Part p, DateTimeOffset at) => new(p.TenantId, p.Id, p.Number, p.Name, p.Category, p.Unit, p.Active, at);
+
     private static async Task<PartResponse> PartAsync(Part p, ClientCaller caller, InventoryDbContext db, CancellationToken ct)
     {
         var storeIds = await VisibleStores(db, caller).Select(s => s.Id).ToListAsync(ct);
@@ -109,6 +111,7 @@ public static class CatalogueEndpoints
         var part = Part.Create(caller.TenantId, v.Number, v.Name, v.Description, v.Unit, v.Category, v.Types, v.Cost, now);
         db.Parts.Add(part);
         await outbox.PublishAsync(caller.Activity(Service, "part.created", "part", part.Id, $"Added part {part.Number} {part.Name} ({part.Unit}).", now));
+        await outbox.PublishAsync(Changed(part, now));
         try
         {
             await outbox.SaveChangesAndFlushMessagesAsync(ct);
@@ -135,6 +138,7 @@ public static class CatalogueEndpoints
         var now = clock.GetUtcNow();
         part.Update(v.Number, v.Name, v.Description, v.Unit, v.Category, v.Types, v.Cost, now);
         await outbox.PublishAsync(caller.Activity(Service, "part.updated", "part", part.Id, $"Changed part {part.Number} {part.Name}.", now));
+        await outbox.PublishAsync(Changed(part, now));
         try
         {
             if (await SaveAsync(outbox, ct, $"Someone else changed {part.Number} at the same moment. Reload it and try again.") is { } clash) return clash;
@@ -157,6 +161,7 @@ public static class CatalogueEndpoints
         var now = clock.GetUtcNow();
         part.Archive(now);
         await outbox.PublishAsync(caller.Activity(Service, "part.archived", "part", part.Id, $"Archived part {part.Number} {part.Name}.", now));
+        await outbox.PublishAsync(Changed(part, now));
         return await SaveAsync(outbox, ct) ?? TypedResults.Ok(await PartAsync(part, caller, db, ct));
     }
 
@@ -169,6 +174,7 @@ public static class CatalogueEndpoints
         var now = clock.GetUtcNow();
         part.Restore(now);
         await outbox.PublishAsync(caller.Activity(Service, "part.restored", "part", part.Id, $"Restored part {part.Number} {part.Name}.", now));
+        await outbox.PublishAsync(Changed(part, now));
         return await SaveAsync(outbox, ct) ?? TypedResults.Ok(await PartAsync(part, caller, db, ct));
     }
 
