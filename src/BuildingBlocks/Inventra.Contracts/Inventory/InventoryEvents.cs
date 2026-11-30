@@ -1,0 +1,15 @@
+namespace Inventra.Contracts.Inventory;
+
+// Published by Inventory (exchange "inventra.inventory.events").
+
+/// <summary>
+/// Free stock (on hand minus reserved) of a part in a store is below its minimum level. Published at
+/// most once per part per store per day (OnDate, UTC). Notifications tells the people who manage
+/// inventory at the store's site.
+/// </summary>
+public sealed record StockLow(
+    Guid ClientId, Guid StoreId, string StoreName, Guid SiteId, Guid PartId, string PartNumber, string PartName, string Unit,
+    decimal Available, decimal MinLevel, decimal ReorderQuantity, DateOnly OnDate, DateTimeOffset OccurredAt);
+
+/// <summary>Inventory has no copy of this client's sites yet (a client from before Inventory existed). Access re-sends them.</summary>
+public sealed record InventorySitesRequested(Guid ClientId, DateTimeOffset RequestedAt);

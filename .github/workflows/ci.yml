@@ -57,6 +57,7 @@ jobs:
           dotnet ef migrations has-pending-model-changes --project src/Services/Documents/Inventra.Documents --no-build --configuration Release
           dotnet ef migrations has-pending-model-changes --project src/Services/WorkOrders/Inventra.WorkOrders --no-build --configuration Release
           dotnet ef migrations has-pending-model-changes --project src/Services/Notifications/Inventra.Notifications --no-build --configuration Release
+          dotnet ef migrations has-pending-model-changes --project src/Services/Inventory/Inventra.Inventory --no-build --configuration Release
       - name: Test
         run: dotnet test Inventra.slnx --no-build -c Release --logger "console;verbosity=normal" --blame-hang-timeout 10m
 

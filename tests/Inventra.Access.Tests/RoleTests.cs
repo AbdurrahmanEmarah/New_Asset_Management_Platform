@@ -53,7 +53,7 @@ public sealed class RoleTests(AccessApi api)
         var ownerRole = (await Read<List<RoleResponse>>(await client.GetAsync("/roles", Ct))).Single(r => r.Kind == "owner");
         var ownerCopy = await Read<RoleResponse>(await client.PostAsJsonAsync($"/roles/{ownerRole.Id}/copy", new CopyRoleRequest("Deputy"), Ct));
         Assert.Equal("custom", ownerCopy.Kind);
-        Assert.Equal(20, ownerCopy.Permissions.Count);
+        Assert.Equal(21, ownerCopy.Permissions.Count);
 
         await api.AddMemberWithRolesAsync(company, [new(copy.Id, [])]);
         Assert.Contains("1 person has this role", await Problem(await client.DeleteAsync($"/roles/{copy.Id}", Ct), HttpStatusCode.Conflict));
