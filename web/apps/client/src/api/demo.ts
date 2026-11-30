@@ -6,7 +6,7 @@
  */
 import { ApiError } from '../../../../shared/api/http';
 import type {
-  AccessApi, AuditEntry, AccessMe, AssignmentInput, InvitationLink, NewInvite, PermissionArea, Role, RoleInput, Site, SiteInput, SupportPass, User,
+  AccessApi, AuditEntry, AuditFilters, AccessMe, AssignmentInput, InvitationLink, NewInvite, PermissionArea, Role, RoleInput, Site, SiteInput, SupportPass, User,
 } from './access';
 
 const invalid = (errors: Record<string, string[]>) => new ApiError(400, 'Fix the highlighted fields and try again.', errors);
@@ -93,10 +93,29 @@ const PASS_SEEDS: SupportPass[] = [
 ];
 
 const AUDIT_SEEDS: AuditEntry[] = [
+  { id: 12, at: '2026-11-28T15:10:00Z', actorName: 'Mona Haddad', actorKind: 'user', action: 'purchase.approved', targetType: 'purchase_request', targetId: 'pr3', details: 'Approved PR-000003 (620.00)', supportPassId: null },
+  { id: 11, at: '2026-11-28T11:00:00Z', actorName: 'Sara Nasser', actorKind: 'user', action: 'stock.received', targetType: 'part', targetId: 'p1', details: 'Received 30 each of FLT-2020 into HQ main store', supportPassId: null },
+  { id: 10, at: '2026-11-27T09:30:00Z', actorName: 'Yusuf Rahman', actorKind: 'user', action: 'workorder.completed', targetType: 'work_order', targetId: 'wo5', details: 'Completed WO-000005 Replace thermostat', supportPassId: null },
+  { id: 9, at: '2026-11-26T08:00:00Z', actorName: 'System', actorKind: 'system', action: 'workorder.generated', targetType: 'work_order', targetId: 'wo3', details: 'Raised WO-000003 from schedule Quarterly chiller service', supportPassId: null },
+  { id: 8, at: '2026-11-24T14:00:00Z', actorName: 'Mona Haddad', actorKind: 'user', action: 'role.updated', targetType: 'role', targetId: 'planner', details: 'Maintenance Planner: added purchasing.approve', supportPassId: null },
+  { id: 7, at: '2026-11-22T10:00:00Z', actorName: 'Mona Haddad', actorKind: 'user', action: 'user.invited', targetType: 'user', targetId: 'u-sara', details: 'Invited sara@gulf-fm.example as Storekeeper', supportPassId: null },
+  { id: 6, at: '2026-11-21T09:00:00Z', actorName: 'Platform support', actorKind: 'platform', action: 'support.pass_used', targetType: 'support_pass', targetId: 'p1', details: 'Opened the workspace (Ticket #4182)', supportPassId: 'p1' },
+  { id: 5, at: '2026-11-20T12:00:00Z', actorName: 'Omar Fathi', actorKind: 'user', action: 'site.updated', targetType: 'site', targetId: 'yard', details: 'Plant yard: no longer in use', supportPassId: null },
+  { id: 4, at: '2026-11-20T10:00:00Z', actorName: 'Omar Fathi', actorKind: 'user', action: 'type.updated', targetType: 'asset_type', targetId: 't-hvac', details: 'HVAC unit: added field Refrigerant', supportPassId: null },
   { id: 3, at: '2026-11-20T09:00:00Z', actorName: 'Sara Nasser', actorKind: 'user', action: 'asset.updated', targetType: 'asset', targetId: 'a1', details: 'Status: Service due → In service', supportPassId: null },
   { id: 2, at: '2026-11-12T10:30:00Z', actorName: 'Support Agent', actorKind: 'support', action: 'asset.viewed', targetType: 'asset', targetId: 'a1', details: 'Viewed during support pass (Ticket #4182)', supportPassId: 'p1' },
   { id: 1, at: '2026-10-10T09:00:00Z', actorName: 'Omar Fathi', actorKind: 'user', action: 'asset.created', targetType: 'asset', targetId: 'a1', details: 'Created HVAC-000417 Chiller CH-2', supportPassId: null },
 ];
+
+/** The audit seeds a query matches, newest first (the same filters as GET /audit). */
+export function filterAudit(entries: AuditEntry[], q: AuditFilters): AuditEntry[] {
+  const actor = q.actor?.trim().toLowerCase();
+  return entries.filter((e) =>
+    (!actor || e.actorName.toLowerCase().includes(actor)) && (!q.actorKind || e.actorKind === q.actorKind) && (!q.action || e.action.startsWith(q.action))
+    && (!q.subjectType || e.targetType === q.subjectType) && (!q.subjectId || e.targetId === q.subjectId)
+    && (!q.supportPassId || e.supportPassId === q.supportPassId) && (!q.supportOnly || e.supportPassId !== null)
+    && (!q.from || e.at.slice(0, 10) >= q.from) && (!q.to || e.at.slice(0, 10) <= q.to));
+}
 
 export interface DemoOptions {
   meId?: string;
@@ -205,7 +224,11 @@ export function createDemoAccessApi(options: DemoOptions = {}): AccessApi {
 
   return {
     me: buildMe,
-    audit: async (q) => AUDIT_SEEDS.filter((e) => (!q.subjectId || e.targetId === q.subjectId) && (!q.supportPassId || e.supportPassId === q.supportPassId)).slice(0, q.take ?? 50),
+    audit: async (q) => filterAudit(AUDIT_SEEDS, q).filter((e) => !q.before || e.id < q.before).slice(0, q.take ?? 50),
+    auditExport: async (f) => {
+      const rows = filterAudit(AUDIT_SEEDS, f).map((e) => [e.at, e.actorName, e.actorKind, e.action, e.targetType ?? '', e.targetId ?? '', `"${e.details.replace(/"/g, '""')}"`].join(','));
+      return { blob: new Blob([['at,actor,kind,action,subject type,subject id,details', ...rows].join('\n')], { type: 'text/csv' }), fileName: 'audit-log.csv' };
+    },
     savePreferences: async (t) => {
       theme = t;
       return buildMe();

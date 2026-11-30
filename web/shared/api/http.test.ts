@@ -29,3 +29,13 @@ describe('http', () => {
     await expect(createHttp('', async () => null)('/x')).rejects.toThrow("Can't reach the server");
   });
 });
+
+describe('fileNameFrom', () => {
+  it('reads filename*, then filename, then falls back', async () => {
+    const { fileNameFrom } = await import('./http');
+    expect(fileNameFrom("attachment; filename=\"a b.csv\"; filename*=UTF-8''caf%C3%A9.csv", 'x.csv')).toBe('café.csv');
+    expect(fileNameFrom('attachment; filename="assets-2026-11-30.xlsx"', 'x.csv')).toBe('assets-2026-11-30.xlsx');
+    expect(fileNameFrom('attachment; filename=plain.csv', 'x.csv')).toBe('plain.csv');
+    expect(fileNameFrom(null, 'x.csv')).toBe('x.csv');
+  });
+});
