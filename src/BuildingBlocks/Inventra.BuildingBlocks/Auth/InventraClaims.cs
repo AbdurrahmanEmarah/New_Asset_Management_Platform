@@ -27,6 +27,9 @@ public static class AuthSchemes
     public const string Bearer = "Bearer";
     public const string Platform = "Platform";
     public const string Tenant = "Tenant";
+
+    /// <summary>"Authorization: ApiKey &lt;key&gt;" (client integrations), resolved by Integration.</summary>
+    public const string ApiKey = "ApiKey";
 }
 
 /// <summary>Realm roles of the platform realm (you and your staff).</summary>

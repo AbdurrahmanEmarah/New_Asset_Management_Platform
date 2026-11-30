@@ -15,7 +15,7 @@ public static class AuditEndpoints
     {
         app.MapGet("/audit", ListAudit).WithTags("Audit").Produces<List<AuditEntryResponse>>().ProducesValidationProblem().RequirePermission(Permissions.AuditView)
             .WithSummary("The company's audit log, newest first. Page with before (the last entry id you have) and take (up to 200). " +
-                "Filters: actor (name, contains), actorKind (user, support, platform, system), action (prefix, e.g. asset., workorder., stock., purchase.), " +
+                "Filters: actor (name, contains), actorKind (user, support, platform, system, api_key), action (prefix, e.g. asset., workorder., stock., purchase.), " +
                 "subjectType (asset, user, role, part, store…), subjectId, supportPassId, supportOnly=true, from and to (dates, YYYY-MM-DD; to is included).");
         app.MapGet("/audit/export.csv", ExportAudit).WithTags("Audit").Produces(200, contentType: "text/csv").ProducesValidationProblem().ProducesProblem(409)
             .RequirePermission(Permissions.AuditView)
@@ -35,8 +35,8 @@ public static class AuditEndpoints
 
         if (!string.IsNullOrWhiteSpace(actorKind))
         {
-            if (!Enum.TryParse<ActorKind>(actorKind, true, out var kind) || int.TryParse(actorKind, out _))
-                errors.Add("actorKind", "Use user, support, platform or system.");
+            if (!Enum.TryParse<ActorKind>(actorKind.Replace("_", ""), true, out var kind) || int.TryParse(actorKind, out _))
+                errors.Add("actorKind", "Use user, support, platform, system or api_key.");
             else query = query.Where(a => a.ActorKind == kind);
         }
 

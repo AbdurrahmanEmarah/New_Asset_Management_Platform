@@ -10,6 +10,8 @@ public enum ActorKind
     Platform,
     /// <summary>Inventra itself, for example when a client is set up.</summary>
     System,
+    /// <summary>A client's integration, through one of its API keys.</summary>
+    ApiKey,
 }
 
 /// <summary>One entry in a client's own audit log. Written in the same transaction as the change.</summary>

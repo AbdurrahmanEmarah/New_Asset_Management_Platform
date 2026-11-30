@@ -15,6 +15,7 @@ public static class ClientActivityHandler
         {
             "support" => ActorKind.Support,
             "system" => ActorKind.System,
+            "api_key" => ActorKind.ApiKey,
             _ => ActorKind.User,
         };
         db.AuditEntries.Add(AuditEntry.Create(message.ClientId, message.ActorId, message.ActorName, kind, message.Action,

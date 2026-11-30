@@ -254,7 +254,7 @@ public static class ImportEndpoints
                 parent.Length > 0 ? byTag[parent] : null, values.Values, now);
             db.Assets.Add(asset);
             created.Add(asset);
-            await outbox.PublishAsync(asset.Changed(type.Name));
+            await outbox.PublishAsync(asset.Changed(type.Name, "created"));
         }
 
         import.Committed(created.Count, now);

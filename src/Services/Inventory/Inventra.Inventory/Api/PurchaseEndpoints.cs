@@ -33,6 +33,10 @@ public static class PurchaseEndpoints
 
     private static bool CanSee(ClientCaller c, PurchaseRequest p) => c.HasAt(Read, p.SiteId) || c.HasAt(Manage, p.SiteId) || c.HasAt(Approve, p.SiteId);
 
+    /// <summary>For webhooks: status in lower case (drafted for a new draft).</summary>
+    private static Contracts.Inventory.PurchaseRequestChanged Changed(PurchaseRequest p, string byName, DateTimeOffset now) =>
+        new(p.TenantId, p.Id, p.Number, p.StoreId, p.Status == PurchaseStatus.Draft ? "drafted" : p.Status.ToString().ToLowerInvariant(), p.Total, byName, now);
+
     private static IResult NoSuchRequest() => Problems.NotFound("No purchase request has this id, or it's for a store at a site your role doesn't cover.");
 
     private static string? WhoReason(string action, PurchaseRequest p, ClientCaller c) => action switch
@@ -137,6 +141,7 @@ public static class PurchaseEndpoints
         var pr = PurchaseRequest.Draft(caller.TenantId, number, store, lines, request.Note ?? "", caller.ActorName, now);
         db.PurchaseRequests.Add(pr);
         await outbox.PublishAsync(caller.Activity(Service, "purchase.drafted", "purchase_request", pr.Id, $"Drafted {pr.Number} for {store.Name} ({pr.Lines.Count} lines).", now));
+        await outbox.PublishAsync(Changed(pr, caller.ActorName, now));
         await outbox.SaveChangesAndFlushMessagesAsync(ct);
         return TypedResults.Created($"/purchase-requests/{pr.Id}", await ResponseAsync(pr, caller, db, ct));
     }
@@ -171,6 +176,7 @@ public static class PurchaseEndpoints
         var now = clock.GetUtcNow();
         var details = await apply(pr, now);
         await outbox.PublishAsync(caller.Activity(Service, $"purchase.{action}", "purchase_request", pr.Id, details, now));
+        await outbox.PublishAsync(Changed(pr, caller.ActorName, now));
         return await SaveAsync(outbox, ct, $"Someone else changed {pr.Number} at the same moment. Reload it and try again.")
             ?? TypedResults.Ok(await ResponseAsync(pr, caller, db, ct));
     }

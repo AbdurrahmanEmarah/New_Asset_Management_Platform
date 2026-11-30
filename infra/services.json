@@ -106,6 +106,17 @@
       "extensions": [
         "unaccent"
       ]
+    },
+    {
+      "name": "integration",
+      "project": "src/Services/Integration/Inventra.Integration/Inventra.Integration.csproj",
+      "database": "integrationdb",
+      "usesBlobStorage": false,
+      "subscribesTo": [
+        "assets",
+        "workorders",
+        "inventory"
+      ]
     }
   ],
   "webApps": [

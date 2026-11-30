@@ -223,7 +223,7 @@
         "tags": [
           "Audit"
         ],
-        "summary": "The company\u0027s audit log, newest first. Page with before (the last entry id you have) and take (up to 200). Filters: actor (name, contains), actorKind (user, support, platform, system), action (prefix, e.g. asset., workorder., stock., purchase.), subjectType (asset, user, role, part, store\u2026), subjectId, supportPassId, supportOnly=true, from and to (dates, YYYY-MM-DD; to is included).",
+        "summary": "The company\u0027s audit log, newest first. Page with before (the last entry id you have) and take (up to 200). Filters: actor (name, contains), actorKind (user, support, platform, system, api_key), action (prefix, e.g. asset., workorder., stock., purchase.), subjectType (asset, user, role, part, store\u2026), subjectId, supportPassId, supportOnly=true, from and to (dates, YYYY-MM-DD; to is included).",
         "parameters": [
           {
             "name": "take",
@@ -2002,7 +2002,8 @@
           "user",
           "support",
           "platform",
-          "system"
+          "system",
+          "api_key"
         ]
       },
       "AssignedRole": {
