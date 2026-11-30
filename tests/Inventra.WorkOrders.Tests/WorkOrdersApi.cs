@@ -40,7 +40,7 @@ public sealed class WorkOrdersApi : ServiceApi<Program>
     public async Task<Guid> AssetAsync(Guid clientId, Guid? siteId, Guid? typeId = null, string tag = "PMP-0001", bool retired = false, Guid? id = null, DateTimeOffset? at = null)
     {
         var assetId = id ?? Guid.NewGuid();
-        await DeliverAsync(new AssetChanged(clientId, assetId, tag, $"Pump {tag}", typeId ?? Guid.NewGuid(), siteId, retired, at ?? DateTimeOffset.UtcNow));
+        await DeliverAsync(new AssetChanged(clientId, assetId, tag, $"Pump {tag}", typeId ?? Guid.NewGuid(), siteId, retired, at ?? DateTimeOffset.UtcNow, "Pump"));
         return assetId;
     }
 

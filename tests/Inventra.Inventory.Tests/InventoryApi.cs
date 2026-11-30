@@ -68,4 +68,6 @@ public static class ObservedInventoryEvents
     public static void Handle(StockLow m, PublishedEvents e) => e.Add(m);
 
     public static void Handle(InventorySitesRequested m, PublishedEvents e) => e.Add(m);
+
+    public static void Handle(PartChanged m, PublishedEvents e) => e.Add(m);
 }

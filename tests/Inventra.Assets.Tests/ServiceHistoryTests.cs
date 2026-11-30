@@ -56,6 +56,17 @@ public sealed class ServiceHistoryTests(AssetsApi api)
     }
 
     [Fact]
+    public async Task Search_gets_every_asset_with_its_type_location_and_values()
+    {
+        var (client, _, asset, _) = await AssetAsync();
+        var before = api.Events.All<AssetChanged>().Count(e => e.AssetId == asset.Id);
+        await api.DeliverAsync(new Contracts.Search.SearchIndexRequested(client, DateTimeOffset.UtcNow));
+        var sent = await api.Events.WaitForAsync<AssetChanged>(e => e.AssetId == asset.Id && api.Events.All<AssetChanged>().Count(x => x.AssetId == asset.Id) > before);
+        Assert.Equal(("Pump", "Plant room"), (sent.TypeName, sent.Location));
+        Assert.Contains("AB-1234", sent.ValuesText);
+    }
+
+    [Fact]
     public async Task Completed_work_sets_last_serviced_and_adds_one_history_entry()
     {
         var (client, _, asset, http) = await AssetAsync();
