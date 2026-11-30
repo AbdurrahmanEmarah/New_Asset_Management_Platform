@@ -60,8 +60,8 @@ public sealed class Part
 
     public string? CannotArchiveReason(decimal onHand, decimal reserved) =>
         !Active ? $"{Number} is already archived."
-        : reserved > 0 ? $"{Number} has {reserved} {Unit} reserved for work orders. Release or use them first."
-        : onHand > 0 ? $"{Number} still has {onHand} {Unit} in stock. Issue or adjust it to zero first."
+        : reserved > 0 ? $"{Number} has {reserved:0.###} {Unit} reserved for work orders. Release or use them first."
+        : onHand > 0 ? $"{Number} still has {onHand:0.###} {Unit} in stock. Issue or adjust it to zero first."
         : null;
 
     public void Archive(DateTimeOffset now) => (Active, UpdatedAt) = (false, now);

@@ -33,7 +33,7 @@ Inventra is a multi-tenant asset management SaaS. Each client company manages it
 | Asset Catalog (`src/Services/Catalog`, 5203, `catalogdb`), Assets (`src/Services/Assets`, 5204, `assetsdb`), Documents (`src/Services/Documents`, 5205, `documentsdb`, Blob/Azurite) | Built (milestone 03): asset types with fields as data, the platform template library, the asset register with site scope and limits, and files. See `docs/assets.md`. |
 | Work Orders (`src/Services/WorkOrders`, 5206, `workordersdb`) | Built (milestone 04): work order life cycle, PM schedules and generator, meter readings, service history on assets. See `docs/workorders.md`. |
 | Notifications (`src/Services/Notifications`, 5207, `notificationsdb`) | Built (milestone 04): in-app notifications from work order events (assigned, status changes for requesters, daily overdue). See `docs/notifications.md`. |
-| Inventory | Phase 3. |
+| Inventory (`src/Services/Inventory`, 5208, `inventorydb`) | Built (milestone 05): parts catalogue, stores at sites, append-only stock ledger, parts reserved on work orders and issued on completion, low stock, purchase requests. See `docs/inventory.md`. |
 | Field app (Expo) | Phase 4. |
 | Search, Audit, Integration, Reporting | Phase 5. |
 

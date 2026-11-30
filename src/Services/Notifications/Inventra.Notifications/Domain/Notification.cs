@@ -20,7 +20,7 @@ public sealed class Notification
     public Guid? SiteId { get; private set; }
     public DateTimeOffset At { get; private set; }
 
-    /// <summary>assigned, status_changed or overdue.</summary>
+    /// <summary>assigned, status_changed, overdue or low_stock.</summary>
     public string Kind { get; private set; } = "";
     public string Title { get; private set; } = "";
     public string Body { get; private set; } = "";

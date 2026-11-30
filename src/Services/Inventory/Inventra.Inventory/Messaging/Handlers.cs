@@ -46,7 +46,7 @@ public static class WorkOrderEventsHandler
         if (m.To != "cancelled") return;
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var lines = await db.PartLines.FromSql($"SELECT * FROM part_lines WHERE work_order_id = {m.WorkOrderId} AND state = 'Planned' FOR UPDATE").ToListAsync(ct);
+        var lines = await db.PartLines.FromSql($"SELECT *, xmin FROM part_lines WHERE work_order_id = {m.WorkOrderId} AND state = 'Planned' FOR UPDATE").ToListAsync(ct);
         if (lines.Count == 0) return;
         var (parts, stores) = await LookupsAsync(db, lines, ct);
         foreach (var line in lines)
@@ -65,7 +65,7 @@ public static class WorkOrderEventsHandler
     {
         await tenant.UseAsync(m.ClientId, ct);
         await using var tx = await db.Database.BeginTransactionAsync(ct);
-        var lines = await db.PartLines.FromSql($"SELECT * FROM part_lines WHERE work_order_id = {m.WorkOrderId} AND state = 'Planned' FOR UPDATE").ToListAsync(ct);
+        var lines = await db.PartLines.FromSql($"SELECT *, xmin FROM part_lines WHERE work_order_id = {m.WorkOrderId} AND state = 'Planned' FOR UPDATE").ToListAsync(ct);
         if (lines.Count == 0) return;
         var (parts, stores) = await LookupsAsync(db, lines, ct);
         var shortages = new List<string>();

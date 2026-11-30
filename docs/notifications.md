@@ -12,6 +12,7 @@ The contract is [notifications](contracts/notifications.openapi.json). Through t
 |---|---|---|
 | `assigned` | A work order is assigned, or given to someone else (`WorkOrderStatusChanged` with `assigneeChanged`) | The new assignee |
 | `status_changed` | A work order the person requested changes status | The requester |
+| `low_stock` | Free stock of a part in a store drops below its minimum (`StockLow`, at most daily per part and store) | Everyone whose roles grant `inventory.manage` at the store's site, or at every site |
 | `overdue` | Daily, for each open work order past its due date (`WorkOrderOverdue`) | The assignee; if nobody is assigned, the planners at the site: everyone whose roles grant `workorders.assign` there, or at every site |
 
 - Nobody is told about their own action.
@@ -29,5 +30,5 @@ The contract is [notifications](contracts/notifications.openapi.json). Through t
 
 ## Events
 
-- **In:** `WorkOrderStatusChanged` and `WorkOrderOverdue` from Work Orders. `WorkOrderStatusChanged` gained title, siteId, requesterId, assigneeId, assigneeName, actorUserId and assigneeChanged. These are additive: older messages read them as empty.
+- **In:** `WorkOrderStatusChanged` and `WorkOrderOverdue` from Work Orders, and `StockLow` from Inventory. `WorkOrderStatusChanged` gained title, siteId, requesterId, assigneeId, assigneeName, actorUserId and assigneeChanged. These are additive: older messages read them as empty.
 - **Out:** `NotificationCreated`, for push or email later. Nothing listens yet.
