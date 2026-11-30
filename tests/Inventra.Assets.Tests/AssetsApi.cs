@@ -53,4 +53,6 @@ public static class ObservedAssetEvents
     public static void Handle(ClientAssetsCounted m, PublishedEvents e) => e.Add(m);
 
     public static void Handle(SitesRequested m, PublishedEvents e) => e.Add(m);
+
+    public static void Handle(AssetChanged m, PublishedEvents e) => e.Add(m);
 }

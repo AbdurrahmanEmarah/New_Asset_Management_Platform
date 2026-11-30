@@ -33,6 +33,42 @@ public sealed class CallerTests(AccessApi api)
     }
 
     [Fact]
+    public async Task Work_orders_can_ask_who_may_be_given_work_at_a_site()
+    {
+        var company = await api.CreateCompanyAsync();
+        var owner = api.Client(company.Owner);
+        var hq = await Read<SiteResponse>(await owner.PostAsJsonAsync("/sites", new SiteRequest("HQ", "HQ", null), Ct));
+        var annex = await Read<SiteResponse>(await owner.PostAsJsonAsync("/sites", new SiteRequest("Annex", "AX", null), Ct));
+        var roles = await Read<List<RoleResponse>>(await owner.GetAsync("/roles", Ct));
+        Guid Role(string key) => roles.Single(r => r.BuiltInKey == key).Id;
+        var (_, hqTech) = await api.AddMemberWithRolesAsync(company, [new(Role("technician"), [hq.Id])]);
+        var (_, annexTech) = await api.AddMemberWithRolesAsync(company, [new(Role("technician"), [annex.Id])]);
+        var (planner, plannerId) = await api.AddMemberWithRolesAsync(company, [new(Role("maintenance_planner"), [])]);
+        var (requester, _) = await api.AddMemberWithRolesAsync(company, [new(Role("requester"), [])]);
+
+        var atHq = await Read<List<PersonInfo>>(await api.Client(planner).GetAsync($"/internal/people?permission=workorders.complete&siteId={hq.Id}", Ct));
+        Assert.Contains(atHq, p => p.UserId == hqTech);
+        Assert.Contains(atHq, p => p.UserId == plannerId); // an all-sites assignment covers HQ
+        Assert.DoesNotContain(atHq, p => p.UserId == annexTech);
+        var everywhere = await Read<List<PersonInfo>>(await api.Client(planner).GetAsync("/internal/people?permission=workorders.complete", Ct));
+        Assert.DoesNotContain(everywhere, p => p.UserId == hqTech); // no site: only all-sites assignments
+
+        Assert.Contains("Assign technicians", await Problem(await api.Client(requester).GetAsync("/internal/people?permission=workorders.complete", Ct), HttpStatusCode.Forbidden));
+        Assert.Equal(HttpStatusCode.BadRequest, (await api.Client(planner).GetAsync("/internal/people?permission=workorders.fly", Ct)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Built_in_roles_split_work_order_permissions_by_job()
+    {
+        var company = await api.CreateCompanyAsync();
+        var roles = await Read<List<RoleResponse>>(await api.Client(company.Owner).GetAsync("/roles", Ct));
+        IEnumerable<string> Work(string key) => roles.Single(r => r.BuiltInKey == key).Permissions.Where(p => p.StartsWith("workorders.", StringComparison.Ordinal)).Order();
+        Assert.Equal(["workorders.approve", "workorders.assign", "workorders.close", "workorders.complete", "workorders.read", "workorders.request"], Work("maintenance_planner"));
+        Assert.Equal(["workorders.complete", "workorders.read", "workorders.request"], Work("technician"));
+        Assert.Equal(["workorders.read", "workorders.request"], Work("requester"));
+    }
+
+    [Fact]
     public async Task Support_passes_are_described_but_the_lookup_itself_is_not_audited()
     {
         var company = await api.CreateCompanyAsync();

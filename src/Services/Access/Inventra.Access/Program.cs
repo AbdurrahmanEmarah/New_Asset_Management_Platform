@@ -15,7 +15,7 @@ builder.AddServiceDefaults();
 builder.AddInventraAuthentication();
 builder.AddTenantDatabase<AccessDbContext>("accessdb");
 builder.AddInventraMessaging("access", "accessdb", typeof(Program).Assembly,
-    publishesNamespaceOf: typeof(ClientUsersCounted), subscribesTo: ["tenancy", "catalog", "assets", "documents"]);
+    publishesNamespaceOf: typeof(ClientUsersCounted), subscribesTo: ["tenancy", "catalog", "assets", "documents", "workorders"]);
 
 builder.Services.AddOpenApi();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower)));

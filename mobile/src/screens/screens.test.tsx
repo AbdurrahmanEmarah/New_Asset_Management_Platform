@@ -1,34 +1,29 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import * as WebBrowser from 'expo-web-browser';
 import { RefusedError } from '@/api/http';
 import { ApiError } from '@/api/types';
 import { loadMyJobs } from '@/jobs/repository';
-import { resetTestApi, testApi } from '@/test-api';
 import { createSender } from '@/offline/send';
+import { resetTestApi, testApi } from '@/test-api';
 import { renderScreen } from '@/test-utils';
+import { AssetScreen } from './AssetScreen';
 import { CompleteJobScreen } from './CompleteJobScreen';
 import { JobDetailScreen } from './JobDetailScreen';
 import { MyJobsScreen } from './MyJobsScreen';
-import { AssetScreen } from './AssetScreen';
 import { ScanScreen } from './ScanScreen';
-import * as WebBrowser from 'expo-web-browser';
 
-jest.mock('@/api', () => {
-  const types = jest.requireActual('@/api/types');
-  const { testApi: holder } = jest.requireActual('@/test-api');
-  return {
-    ...types,
-    api: new Proxy({}, { get: (_t, key) => (...args: unknown[]) => holder.current[key](...args) }),
-    demoNetwork: {
-      isOnline: () => holder.current.isOnline(),
-      setOnline: (online: boolean) => holder.current.setOnline(online),
-    },
-  };
-});
-
+let mockCanReport = true;
 jest.mock('@/auth/AuthProvider', () => {
   const { testApi: holder } = jest.requireActual('@/test-api');
-  return { useAuth: () => ({ assets: holder.assets }) };
+  return {
+    useAuth: () => ({
+      session: { status: 'signed-in', demo: false },
+      assets: holder.assets,
+      workorders: holder.current,
+      canReportFaults: mockCanReport,
+    }),
+  };
 });
 
 let mockShot: { canceled: boolean; assets: { uri: string; mimeType: string; fileSize: number }[] } = { canceled: true, assets: [] };
@@ -62,23 +57,38 @@ beforeEach(async () => {
   jest.clearAllMocks();
   mockParams = {};
   mockPermission = { granted: true, canAskAgain: true };
+  mockShot = { canceled: true, assets: [] };
+  mockCanReport = true;
 });
+
+const send = () => createSender({ workorders: testApi.current, assets: testApi.assets });
 
 describe('My jobs', () => {
   it('shows loading while the jobs are on their way', async () => {
-    jest.spyOn(testApi.current, 'listMyJobs').mockReturnValueOnce(new Promise(() => {}));
+    jest.spyOn(testApi.current, 'listMine').mockReturnValueOnce(new Promise(() => {}));
     await renderScreen(<MyJobsScreen />);
     expect(screen.getByText('Loading your jobs…')).toBeOnTheScreen();
   });
 
-  it('shows the open jobs', async () => {
+  it('shows my open jobs from the Work Orders API', async () => {
     await renderScreen(<MyJobsScreen />);
     expect(await screen.findByText('Condenser fan 2 vibration high')).toBeOnTheScreen();
     expect(screen.getByText('Fire pump FP-1 fails to start on test')).toBeOnTheScreen();
+    expect(screen.getByText('WO-000102')).toBeOnTheScreen();
+  });
+
+  it('filters to overdue jobs', async () => {
+    const spy = jest.spyOn(testApi.current, 'listMine');
+    await renderScreen(<MyJobsScreen />);
+    await screen.findByText('Condenser fan 2 vibration high');
+    await fireEvent.press(screen.getByRole('tab', { name: 'Overdue jobs' }));
+    await waitFor(() => expect(screen.queryByText('Condenser fan 2 vibration high')).toBeNull());
+    expect(screen.getByText('Fire pump FP-1 fails to start on test')).toBeOnTheScreen();
+    expect(spy).toHaveBeenLastCalledWith('overdue');
   });
 
   it('shows the error with Try again', async () => {
-    const spy = jest.spyOn(testApi.current, 'listMyJobs').mockRejectedValueOnce(new ApiError('The server is down for maintenance.'));
+    const spy = jest.spyOn(testApi.current, 'listMine').mockRejectedValueOnce(new ApiError('The server is down for maintenance.'));
     await renderScreen(<MyJobsScreen />);
     expect(await screen.findByText('The server is down for maintenance.')).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
@@ -87,93 +97,216 @@ describe('My jobs', () => {
   });
 
   it('says what to do when there are no jobs', async () => {
-    jest.spyOn(testApi.current, 'listMyJobs').mockResolvedValueOnce([]);
+    jest.spyOn(testApi.current, 'listMine').mockResolvedValueOnce([]);
     await renderScreen(<MyJobsScreen />);
     expect(await screen.findByText('No jobs for you right now')).toBeOnTheScreen();
   });
 
   it('shows the jobs saved on the phone when there is no signal', async () => {
-    await loadMyJobs(testApi.current); // an earlier visit with signal saved a copy
-
+    await loadMyJobs(testApi.current, 'open'); // an earlier visit with signal saved a copy
     testApi.current.setOnline(false);
     await renderScreen(<MyJobsScreen />);
     expect(await screen.findByText(/No connection. Showing the jobs saved on this phone/)).toBeOnTheScreen();
     expect(screen.getByText('Condenser fan 2 vibration high')).toBeOnTheScreen();
   });
-
-  it('tells the technician when there is no signal and nothing saved', async () => {
-    testApi.current.setOnline(false);
-    await renderScreen(<MyJobsScreen />);
-    expect(await screen.findByText(/no jobs are saved on this phone yet/)).toBeOnTheScreen();
-  });
 });
 
 describe('Job detail', () => {
   beforeEach(() => {
-    mockParams = { id: 'WO-2291' };
+    mockParams = { id: 'wo-2' };
   });
 
-  it('warns when a reading is above the limit', async () => {
+  it('shows the header with a link to the asset, and only the moves that make sense', async () => {
     await renderScreen(<JobDetailScreen />);
-    expect(await screen.findByText('Above the 7.1 mm/s limit set for this asset type.')).toBeOnTheScreen();
-    await fireEvent.changeText(screen.getByLabelText('Fan 2 vibration (mm/s)'), '5.2');
-    expect(screen.queryByText('Above the 7.1 mm/s limit set for this asset type.')).toBeNull();
+    expect(await screen.findByText('Condenser fan 2 vibration high')).toBeOnTheScreen();
+    expect(screen.getByText('WO-000102')).toBeOnTheScreen();
+    expect(screen.getByLabelText('High priority')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('link', { name: 'Open asset INV-00417: Chiller CH-2' }));
+    expect(mockRouter.push).toHaveBeenCalledWith('/asset/a-417');
+
+    expect(screen.getByRole('button', { name: 'Start job' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Put on hold' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Complete job' })).toBeDisabled();
+    expect(screen.getByText('Start the job before completing it.')).toBeOnTheScreen();
+    expect(screen.getByRole('checkbox', { name: 'Isolate power and lock out' })).toBeDisabled();
   });
 
-  it('keeps Complete job disabled, with the reason, until the checklist is done', async () => {
+  it('starts, ticks steps (a reading where there is a unit) and then allows Complete', async () => {
     await renderScreen(<JobDetailScreen />);
-    const complete = await screen.findByRole('button', { name: 'Complete job' });
-    expect(complete).toBeDisabled();
-    expect(screen.getByText('Finish the checklist first: 3 of 5 steps are not done.')).toBeOnTheScreen();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Start job' }));
+    await waitFor(() => expect(screen.getByLabelText('In progress')).toBeOnTheScreen());
 
-    for (const step of ['Measure vibration after the fix', 'Check condenser coil for debris', 'Restore power and run for 10 minutes']) {
-      await fireEvent.press(screen.getByRole('checkbox', { name: step }));
-    }
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Isolate power and lock out' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Inspect fan 2 mounts and blades' }));
+
+    const measure = screen.getByRole('checkbox', { name: 'Measure vibration after the fix' });
+    expect(measure).toBeDisabled();
+    expect(screen.getByText('Enter the reading in mm/s first.')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Measure vibration after the fix reading (mm/s)'), '3,2');
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Measure vibration after the fix' }));
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Restore power and run for 10 minutes' }));
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Complete job' })).toBeEnabled());
-    expect(screen.queryByText(/Finish the checklist first/)).toBeNull();
-    expect(screen.getByRole('checkbox', { name: 'Restore power and run for 10 minutes' })).toBeChecked();
+    await waitFor(async () => {
+      const server = await testApi.current.get('wo-2');
+      expect(server?.checklist.find((s) => s.id === 'c3')).toMatchObject({ done: true, reading: 3.2 });
+    });
   });
 
-  it('saves changes on the phone and shows the offline banner when there is no signal', async () => {
+  it('puts a job on hold with a reason', async () => {
+    testApi.current.officeSets('wo-2', { status: 'in_progress' });
+    await renderScreen(<JobDetailScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Put on hold' }));
+    expect(screen.getByRole('button', { name: 'Put on hold' })).toBeDisabled();
+    expect(screen.getByText('Say why the job is on hold, so the planner knows what it is waiting for.')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Hold reason'), 'Waiting for a motor mount');
+    await fireEvent.press(screen.getByRole('button', { name: 'Put on hold' }));
+    expect(await screen.findByText('On hold: Waiting for a motor mount')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Resume job' })).toBeEnabled();
+    await waitFor(async () => expect((await testApi.current.get('wo-2'))?.holdReason).toBe('Waiting for a motor mount'));
+  });
+
+  it('adds a note and logs labour', async () => {
+    await renderScreen(<JobDetailScreen />);
+    await screen.findByText('Condenser fan 2 vibration high');
+    expect(screen.getByRole('button', { name: 'Add note' })).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText('New note'), 'Blade 3 cracked');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add note' }));
+    expect(await screen.findByText('Blade 3 cracked')).toBeOnTheScreen();
+
+    await fireEvent.changeText(screen.getByLabelText('Minutes worked'), '1.5');
+    expect(screen.getByText('Enter minutes as a whole number, like 30.')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Minutes worked'), '90');
+    await fireEvent.press(screen.getByRole('button', { name: 'Log time' }));
+    expect(await screen.findByText('1 h 30 min')).toBeOnTheScreen();
+    await waitFor(async () => expect((await testApi.current.get('wo-2'))?.labourMinutes).toBe(90));
+  });
+
+  it('queues changes without signal and sends them in order when back online', async () => {
     const { queue } = await renderScreen(<JobDetailScreen />);
     await screen.findByText('Condenser fan 2 vibration high');
     testApi.current.setOnline(false);
 
-    await fireEvent.press(screen.getByRole('checkbox', { name: 'Measure vibration after the fix' }));
-
-    expect(
-      await screen.findByText('Offline: 1 change saved on this phone. They will be sent when you are back online.'),
-    ).toBeOnTheScreen();
-    expect(screen.getByRole('checkbox', { name: 'Measure vibration after the fix' })).toBeChecked();
-    expect(queue.getState().pending).toHaveLength(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Start job' }));
+    await fireEvent.press(await screen.findByRole('checkbox', { name: 'Isolate power and lock out' }));
+    expect(await screen.findByText(/Offline: 2 changes saved on this phone/)).toBeOnTheScreen();
+    expect(screen.getByRole('checkbox', { name: 'Isolate power and lock out' })).toBeChecked();
 
     testApi.current.setOnline(true);
-    await queue.flush(createSender({ jobs: testApi.current, assets: testApi.assets }));
+    await queue.flush(send());
     await waitFor(() => expect(screen.queryByText(/Offline:/)).toBeNull());
+    const server = await testApi.current.get('wo-2');
+    expect(server?.status).toBe('in_progress');
+    expect(server?.checklist[0]?.done).toBe(true);
+  });
+
+  it('asks the technician to review when someone else changed the job (409), instead of retrying', async () => {
+    const { queue } = await renderScreen(<JobDetailScreen />);
+    await screen.findByText('Condenser fan 2 vibration high');
+    testApi.current.setOnline(false);
+    await fireEvent.press(screen.getByRole('button', { name: 'Start job' }));
+    await fireEvent.press(await screen.findByRole('checkbox', { name: 'Isolate power and lock out' }));
+
+    // Meanwhile the planner cancels the job.
+    testApi.current.officeSets('wo-2', { status: 'cancelled' });
+    testApi.current.setOnline(true);
+    const sendSpy = jest.spyOn(testApi.current, 'send');
+    await queue.flush(send());
+
+    expect(await screen.findByText('Review this job')).toBeOnTheScreen();
+    // The sentence shows in the banner (with Review) and in the job's review panel.
+    expect(screen.getAllByText('This job is finished.')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Review WO-000102' })).toBeOnTheScreen();
+    expect(screen.getByText(/1 later change is waiting behind it/)).toBeOnTheScreen();
+    expect(sendSpy).toHaveBeenCalledTimes(1); // the tick was held back, not sent blindly
+    expect(screen.getByLabelText('Cancelled')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getAllByRole('button', { name: 'Discard' })[0]!);
+    await waitFor(() => expect(screen.queryAllByText('This job is finished.')).toHaveLength(0));
+  });
+
+  it('shows a refused reading under its step', async () => {
+    testApi.current.officeSets('wo-2', { status: 'in_progress' });
+    jest
+      .spyOn(testApi.current, 'send')
+      .mockRejectedValueOnce(new RefusedError('Enter a reading between 0 and 50 mm/s.', 400));
+    await renderScreen(<JobDetailScreen />);
+    await fireEvent.changeText(await screen.findByLabelText('Measure vibration after the fix reading (mm/s)'), '900');
+    await fireEvent.press(screen.getByRole('checkbox', { name: 'Measure vibration after the fix' }));
+    expect(await screen.findAllByText('Enter a reading between 0 and 50 mm/s.')).not.toHaveLength(0);
+  });
+
+  it('keeps a job photo on the phone and uploads it to the job’s asset', async () => {
+    mockShot = { canceled: false, assets: [{ uri: 'blob:photo', mimeType: 'image/jpeg', fileSize: 1_000_000 }] };
+    const upload = jest.spyOn(testApi.assets, 'uploadDocument');
+    await renderScreen(<JobDetailScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a photo' }));
+    await waitFor(() => expect(upload).toHaveBeenCalledWith('a-417', expect.objectContaining({ type: 'image/jpeg' })));
   });
 });
 
 describe('Complete job', () => {
-  it('completes a job whose checklist is done', async () => {
-    mockParams = { id: 'WO-2291' };
+  it('completes a job whose checklist is done, with a note', async () => {
+    mockParams = { id: 'wo-2' };
     const api = testApi.current;
-    for (const stepId of ['s3', 's4', 's5']) await api.send({ kind: 'checklist.set', jobId: 'WO-2291', stepId, done: true });
+    await api.send({ kind: 'wo.start', workOrderId: 'wo-2', number: 'WO-000102' });
+    for (const itemId of ['c1', 'c2', 'c4']) await api.send({ kind: 'wo.tick', workOrderId: 'wo-2', number: 'WO-000102', itemId, done: true, reading: null });
+    await api.send({ kind: 'wo.tick', workOrderId: 'wo-2', number: 'WO-000102', itemId: 'c3', done: true, reading: 2.4 });
+    const sendSpy = jest.spyOn(api, 'send');
 
     await renderScreen(<CompleteJobScreen />);
-    // The reading is above the limit: the technician is told the planner will see it.
-    expect(await screen.findByText(/The planner will see this reading/)).toBeOnTheScreen();
+    expect(await screen.findByText('Measure vibration after the fix: 2.4 mm/s')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Completion note'), 'Replaced the mount');
     await fireEvent.press(screen.getByRole('button', { name: 'Complete job' }));
 
     expect(await screen.findByText('Job completed')).toBeOnTheScreen();
-    await waitFor(async () => expect((await api.getJob('WO-2291'))?.state).toBe('completed'));
+    await waitFor(() => expect(sendSpy).toHaveBeenCalledWith(expect.objectContaining({ kind: 'wo.complete', note: 'Replaced the mount' })));
   });
 
-  it('explains why a job cannot be completed yet', async () => {
-    mockParams = { id: 'WO-2302' };
+  it('shows why a job cannot be completed yet', async () => {
+    mockParams = { id: 'wo-1' };
     await renderScreen(<CompleteJobScreen />);
-    expect(await screen.findByText('Finish the checklist first: 2 of 2 steps are not done.')).toBeOnTheScreen();
+    expect(await screen.findByText('Finish the checklist first: 2 of 3 steps are not done.')).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Complete job' })).toBeDisabled();
+  });
+});
+
+describe('Report a fault', () => {
+  beforeEach(() => {
+    mockParams = { id: 'a-417' };
+  });
+
+  it('raises a request on the asset', async () => {
+    const raise = jest.spyOn(testApi.current, 'raise');
+    await renderScreen(<AssetScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Report a fault' }));
+    expect(screen.getByRole('button', { name: 'Send report' })).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText('What is wrong'), 'Fan rattles at full speed');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Urgent' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Send report' }));
+
+    expect(await screen.findByText(/Reported as WO-000201/)).toBeOnTheScreen();
+    expect(raise).toHaveBeenCalledWith({ assetId: 'a-417', title: 'Fan rattles at full speed', description: '', priority: 'urgent' });
+  });
+
+  it('shows "still being loaded" as written, with Try again', async () => {
+    testApi.current.assetsLoading = true;
+    await renderScreen(<AssetScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Report a fault' }));
+    await fireEvent.changeText(screen.getByLabelText('What is wrong'), 'Leak');
+    await fireEvent.press(screen.getByRole('button', { name: 'Send report' }));
+    expect(await screen.findByText('The assets are still being loaded. Try again in a few seconds.')).toBeOnTheScreen();
+
+    testApi.current.assetsLoading = false;
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(/Reported as WO-/)).toBeOnTheScreen();
+  });
+
+  it('is not offered without permission to raise requests', async () => {
+    mockCanReport = false;
+    await renderScreen(<AssetScreen />);
+    await screen.findByText('Chiller CH-2');
+    expect(screen.queryByRole('button', { name: 'Report a fault' })).toBeNull();
   });
 });
 
@@ -216,7 +349,6 @@ describe('Scan', () => {
 describe('Asset detail', () => {
   beforeEach(() => {
     mockParams = { id: 'a-417' };
-    mockShot = { canceled: true, assets: [] };
   });
 
   it('shows the asset, its status with meaning, fields and documents', async () => {
@@ -248,7 +380,7 @@ describe('Asset detail', () => {
     expect(screen.getByText('Saved on this phone. It will upload when there is signal.')).toBeOnTheScreen();
 
     testApi.assets.online = true;
-    await queue.flush(createSender({ jobs: testApi.current, assets: testApi.assets }));
+    await queue.flush(send());
     await waitFor(() => expect(screen.queryByText(/Offline:/)).toBeNull());
     expect(await screen.findByText(/^INV-00417-.*\.jpg$/)).toBeOnTheScreen();
   });

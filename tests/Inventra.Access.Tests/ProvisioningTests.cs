@@ -28,7 +28,7 @@ public sealed class ProvisioningTests(AccessApi api)
         var me = await Read<MeResponse>(await api.Client(company.Owner).GetAsync("/me", Ct));
         Assert.True(me.IsOwner);
         Assert.Equal("owner", Assert.Single(me.Roles).Kind);
-        Assert.Equal(18, me.Permissions.Count);
+        Assert.Equal(20, me.Permissions.Count);
 
         // Invited (1 seat) when the client was set up, then active after the Owner joined.
         var counted = await api.Events.WaitForAsync<ClientUsersCounted>(c => c.ClientId == company.Id && c.Active == 1);

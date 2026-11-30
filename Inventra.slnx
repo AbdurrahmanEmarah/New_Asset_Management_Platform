@@ -16,6 +16,12 @@
   <Folder Name="/src/Services/Assets/">
     <Project Path="src/Services/Assets/Inventra.Assets/Inventra.Assets.csproj" />
   </Folder>
+  <Folder Name="/src/Services/Notifications/">
+    <Project Path="src/Services/Notifications/Inventra.Notifications/Inventra.Notifications.csproj" />
+  </Folder>
+  <Folder Name="/src/Services/WorkOrders/">
+    <Project Path="src/Services/WorkOrders/Inventra.WorkOrders/Inventra.WorkOrders.csproj" />
+  </Folder>
   <Folder Name="/src/Services/Catalog/">
     <Project Path="src/Services/Catalog/Inventra.Catalog/Inventra.Catalog.csproj" />
   </Folder>
@@ -27,6 +33,8 @@
     <Project Path="tests/Inventra.Assets.Tests/Inventra.Assets.Tests.csproj" />
     <Project Path="tests/Inventra.BuildingBlocks.Tests/Inventra.BuildingBlocks.Tests.csproj" />
     <Project Path="tests/Inventra.Catalog.Tests/Inventra.Catalog.Tests.csproj" />
+    <Project Path="tests/Inventra.WorkOrders.Tests/Inventra.WorkOrders.Tests.csproj" />
+    <Project Path="tests/Inventra.Notifications.Tests/Inventra.Notifications.Tests.csproj" />
     <Project Path="tests/Inventra.Documents.Tests/Inventra.Documents.Tests.csproj" />
     <Project Path="tests/Inventra.Tenancy.Tests/Inventra.Tenancy.Tests.csproj" />
     <Project Path="tests/Inventra.Testing/Inventra.Testing.csproj" />

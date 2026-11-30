@@ -19,7 +19,11 @@ import { inSupportMode, leaveSupport } from './support';
 import { AssetDetailPage } from './pages/AssetDetailPage';
 import { AssetFormPage } from './pages/AssetFormPage';
 import { AssetTypesPage } from './pages/AssetTypesPage';
+import { DashboardPage } from './pages/DashboardPage';
 import { JoinPage } from './pages/JoinPage';
+import { SchedulesPage } from './pages/SchedulesPage';
+import { WorkOrderDetailPage } from './pages/WorkOrderDetailPage';
+import { WorkOrdersPage } from './pages/WorkOrdersPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { RolesPage } from './pages/RolesPage';
 import { SitesPage } from './pages/SitesPage';
@@ -140,14 +144,18 @@ export function Workspace({ api, assetApis, onSignOut }: { api: AccessApi; asset
                 <Route path="sites" element={<SitesPage />} />
                 <Route path="support" element={<SupportPassesPage />} />
                 <Route path="asset-types" element={<AssetTypesPage />} />
+                <Route path="maintenance" element={<SchedulesPage />} />
                 <Route index element={<Navigate to="users" replace />} />
               </Route>
+              <Route path="/dashboard" element={<DashboardPage />} />
+              <Route path="/work-orders" element={<WorkOrdersPage />} />
+              <Route path="/work-orders/:id" element={<WorkOrderDetailPage />} />
               <Route path="/assets" element={<RegisterPage />} />
               <Route path="/assets/new" element={<AssetFormPage />} />
               <Route path="/assets/:id" element={<AssetDetailPage />} />
               <Route path="/assets/:id/edit" element={<AssetFormPage />} />
-              {/* The dashboard arrives later; until then the register is home. */}
-              <Route path="*" element={<Navigate to="/assets" replace />} />
+              
+              <Route path="*" element={<Navigate to="/dashboard" replace />} />
             </Routes>
           </Shell>
         </BrowserRouter>

@@ -9,6 +9,8 @@ import type {
   StatusDefinition, Template,
 } from './assets';
 import { UPLOAD_MAX_BYTES, UPLOAD_TYPES } from './assets';
+import { createDemoNotificationsApi } from './demoNotifications';
+import { createDemoWorkOrdersApi } from './demoWorkOrders';
 
 const invalid = (errors: Record<string, string[]>) => new ApiError(400, 'Fix the highlighted fields and try again.', errors);
 const clone = <T,>(v: T): T => structuredClone(v);
@@ -84,6 +86,7 @@ export interface DemoAssetOptions {
 }
 
 export function createDemoAssetApis(options: DemoAssetOptions = {}): AssetApis {
+  const workorders = createDemoWorkOrdersApi({ now: options.now });
   const now = options.now ?? (() => new Date());
   const maxAssets = options.maxAssets === undefined ? 2000 : options.maxAssets;
   const limitSentence = (n: number) => `Your plan allows ${n.toLocaleString('en-US')} assets and all ${n.toLocaleString('en-US')} are in use. Retire assets you no longer need, or ask your Owner about a bigger plan.`;
@@ -132,6 +135,7 @@ export function createDemoAssetApis(options: DemoAssetOptions = {}): AssetApis {
       status: statusOf(t, x.statusKey), siteId: x.siteId, location: x.location, parent: parent ? { id: parent.id, tag: parent.tag, name: parent.name } : null,
       childCount: assets.filter((c) => c.parentId === x.id).length, values, otherValues, createdAt: x.createdAt, updatedAt: x.updatedAt,
       retiredAt: x.retiredAt, retiredReason: x.retiredReason, cannotEditReason: retired, cannotMoveReason: retired,
+      lastServicedAt: x.id === 'a2' ? '2026-11-21T09:00:00Z' : null,
       cannotRetireReason: x.retiredAt ? `${x.tag} is already retired.` : kids > 0 ? `${x.tag} has ${kids} asset(s) under it. Move or retire them first.` : null,
     };
   };
@@ -207,6 +211,8 @@ export function createDemoAssetApis(options: DemoAssetOptions = {}): AssetApis {
   const usedBytes = () => docs.reduce((n, d) => n + d.sizeBytes, 0);
 
   return {
+    workorders,
+    notifications: createDemoNotificationsApi(),
     catalog: {
       types: async (includeArchived) => clone(types.filter((t) => includeArchived || !t.isArchived)),
       type: async (id) => clone(findType(id)),
@@ -319,6 +325,12 @@ export function createDemoAssetApis(options: DemoAssetOptions = {}): AssetApis {
         const keep = Object.fromEntries(Object.entries(x.values).filter(([k]) => !t.fields.some((fd) => fd.key === k)));
         Object.assign(x, { name: body.name.trim(), statusKey: body.statusKey, location: body.location.trim(), parentId: body.parentId, values: { ...keep, ...clone(body.values) }, updatedAt: now().toISOString() });
         return toAsset(x);
+      },
+      history: async (id) => {
+        findAsset(id);
+        return id === 'a2'
+          ? [{ id: 'h1', at: '2026-11-21T09:00:00Z', kind: 'work_order_completed', workOrderId: 'wo5', number: 'WO-000005', title: 'Replace thermostat', byName: 'Yusuf Rahman', details: 'Thermostat replaced and tested.' }]
+          : [];
       },
       children: async (id) => assets.filter((x) => x.parentId === id).map((x) => toSummary(x, false)),
       move: async (id, siteId, location) => {

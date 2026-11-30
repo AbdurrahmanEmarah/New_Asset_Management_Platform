@@ -6,6 +6,7 @@ import type { ThemeMode } from '../../../../shared/theme/theme';
 import { ACCESS_LABELS } from '../api/access';
 import { useApi } from '../api/context';
 import { useMe } from '../me';
+import { NotificationBell } from './NotificationBell';
 
 interface TopItem {
   label: string;
@@ -15,9 +16,9 @@ interface TopItem {
 }
 
 export const MAIN_NAV: TopItem[] = [
-  { label: 'Dashboard', comingIn: 'The dashboard arrives with assets and work orders.' },
+  { label: 'Dashboard', to: '/dashboard' },
   { label: 'Assets', to: '/assets' },
-  { label: 'Work orders', comingIn: 'Work orders arrive in phase 3.' },
+  { label: 'Work orders', to: '/work-orders' },
   { label: 'Inventory', comingIn: 'Inventory arrives in phase 3.' },
   { label: 'Reports', comingIn: 'Reports arrive in phase 5.' },
   { label: 'Settings', to: '/settings' },
@@ -47,6 +48,7 @@ export function Shell({ children, onSignOut }: { children: ReactNode; onSignOut:
             ),
           )}
         </nav>
+        <NotificationBell />
         <UserMenu onSignOut={onSignOut} />
       </header>
       {me.supportSession ? (

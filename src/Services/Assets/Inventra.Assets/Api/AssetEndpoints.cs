@@ -36,6 +36,8 @@ public static class AssetEndpoints
         assets.MapGet("/", List).RequirePermission(Read).Produces<AssetPage>().ProducesValidationProblem()
             .WithSummary("The register, filtered by typeId, siteId, status, parentId and search (tag or name). sort: tag (default), name, status, updated or field:<key> (with typeId); order: asc or desc.");
         assets.MapGet("/{id:guid}", Get).RequirePermission(Read).Produces<AssetResponse>().ProducesProblem(404);
+        assets.MapGet("/{id:guid}/history", History).RequirePermission(Read).Produces<List<AssetHistoryResponse>>().ProducesProblem(404)
+            .WithSummary("The asset's service history, newest first (completed work orders, from Work Orders).");
         assets.MapGet("/{id:guid}/children", Children).RequirePermission(Read).Produces<List<AssetSummary>>().ProducesProblem(404);
         assets.MapPost("/", Create).RequirePermission(Write).Produces<AssetResponse>(201).ProducesValidationProblem().ProducesProblem(409);
         assets.MapPut("/{id:guid}", Update).RequirePermission(Write).Produces<AssetResponse>().ProducesValidationProblem().ProducesProblem(404).ProducesProblem(409);
@@ -128,6 +130,13 @@ public static class AssetEndpoints
         return asset is null ? NoSuchAsset() : TypedResults.Ok(await ResponseAsync(asset, caller, db, ct));
     }
 
+    internal static async Task<IResult> History(Guid id, ClientCaller caller, AssetsDbContext db, CancellationToken ct)
+    {
+        if (!await Visible(db, caller).AnyAsync(a => a.Id == id, ct)) return NoSuchAsset();
+        var rows = await db.History.AsNoTracking().Where(h => h.AssetId == id).OrderByDescending(h => h.At).Take(500).ToListAsync(ct);
+        return TypedResults.Ok(rows.Select(h => new AssetHistoryResponse(h.Id, h.At, h.Kind, h.WorkOrderId, h.Number, h.Title, h.ByName, h.Details)).ToList());
+    }
+
     internal static async Task<IResult> Children(Guid id, ClientCaller caller, AssetsDbContext db, CancellationToken ct)
     {
         if (!await Visible(db, caller).AnyAsync(a => a.Id == id, ct)) return NoSuchAsset();
@@ -174,6 +183,7 @@ public static class AssetEndpoints
             db.Assets.Add(asset);
             await outbox.PublishAsync(caller.Activity(Service, "asset.created", "asset", asset.Id, $"Added {asset.Tag} {asset.Name} ({type.Name}).", now));
             await outbox.PublishAsync(new ClientAssetsCounted(caller.TenantId, count + 1, now));
+            await outbox.PublishAsync(asset.Changed());
             try
             {
                 await outbox.SaveChangesAndFlushMessagesAsync(ct);
@@ -257,6 +267,7 @@ public static class AssetEndpoints
 
     private static async Task<IResult> SaveAsync(Asset asset, ClientCaller caller, AssetsDbContext db, IDbContextOutbox<AssetsDbContext> outbox, CancellationToken ct)
     {
+        await outbox.PublishAsync(asset.Changed());
         try
         {
             await outbox.SaveChangesAndFlushMessagesAsync(ct);
@@ -374,7 +385,7 @@ public static class AssetEndpoints
         var cannotMove = a.CannotChangeReason() ?? (caller.HasAt(Transfer, a.SiteId) ? null : "Your role doesn't let you move assets from this site.");
         var cannotRetire = a.CannotRetireReason(children) ?? (caller.HasAt(Dispose, a.SiteId) ? null : "Your role doesn't let you retire assets at this site.");
         return new AssetResponse(a.Id, a.Tag, a.Name, a.TypeId, type.Name, type.Version, type.Fields, type.Statuses, StatusOf(type, a.StatusKey),
-            a.SiteId, a.Location, parent, children, current, other, a.CreatedAt, a.UpdatedAt, a.RetiredAt, a.RetiredReason, cannotEdit, cannotMove, cannotRetire);
+            a.SiteId, a.Location, parent, children, current, other, a.CreatedAt, a.UpdatedAt, a.RetiredAt, a.RetiredReason, a.LastServicedAt, cannotEdit, cannotMove, cannotRetire);
     }
 
     private static IResult NoSuchAsset() => Problems.NotFound("No asset has this id, or it's at a site your role doesn't cover.");

@@ -13,6 +13,9 @@ namespace Inventra.Testing;
 /// </summary>
 public sealed class TestCallerDirectory : ICallerDirectory
 {
+    /// <summary>The Access user id the fake gives this test user: the same on every request.</summary>
+    public static Guid UserIdOf(TestUser user) => new(System.Security.Cryptography.MD5.HashData(System.Text.Encoding.UTF8.GetBytes(user.Id)));
+
     public static readonly Guid PassId = Guid.Parse("00000000-0000-0000-0000-00000000aaaa");
 
     public Task<CallerLookup> LookupAsync(HttpContext http, CancellationToken ct)
@@ -35,7 +38,7 @@ public sealed class TestCallerDirectory : ICallerDirectory
 
         var owner = user.Roles.Contains("owner");
         var permissions = owner ? PermissionNames.Labels.Keys.ToList() : user.Roles.Where(r => r.Contains('.')).ToList();
-        var member = new CallerInfo(tenant, "Test Co.", user.Id, user.Name, "user", Guid.NewGuid(), owner,
+        var member = new CallerInfo(tenant, "Test Co.", user.Id, user.Name, "user", UserIdOf(user), owner,
             permissions, [new CallerGrant(permissions, user.Sites)], null, false);
         return Task.FromResult(new CallerLookup(member, 200, null));
     }

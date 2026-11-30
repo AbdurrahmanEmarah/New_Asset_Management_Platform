@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
-import { api, type Change } from '@/api';
+import { workOrderOf, type Change } from '@/api/types';
 import { OfflineQueue, type QueueState, type Sender } from './queue';
 
 /** How often waiting changes are retried while there are any. */
@@ -12,14 +12,15 @@ type OfflineValue = {
   saveChange: (change: Change) => Promise<void>;
   sendNow: () => void;
   dismissConflict: (id: string) => void;
+  /** Sends a refused change again (with the changes to the same job held back behind it). */
+  retryConflict: (id: string) => void;
 };
 
 const OfflineContext = createContext<OfflineValue | null>(null);
 
-const defaultQueue = new OfflineQueue(AsyncStorage);
-const defaultSend: Sender = async (change) => {
-  if (change.kind === 'asset.photo') throw new Error('Sign in to send this photo.');
-  return api.send(change);
+const defaultQueue = new OfflineQueue(AsyncStorage, { groupOf: workOrderOf });
+const defaultSend: Sender = async () => {
+  throw new Error('Sign in to send the changes saved on this phone.');
 };
 
 export function OfflineProvider({
@@ -57,6 +58,9 @@ export function OfflineProvider({
       },
       sendNow,
       dismissConflict: (id) => void queue.dismissConflict(id),
+      retryConflict: (id) => {
+        void queue.retryConflict(id).then(sendNow);
+      },
     }),
     [state, queue, sendNow],
   );

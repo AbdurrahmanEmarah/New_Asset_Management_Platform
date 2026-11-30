@@ -58,6 +58,10 @@ public sealed record AssetResponse(
     DateTimeOffset UpdatedAt,
     DateTimeOffset? RetiredAt,
     string? RetiredReason,
+    DateTimeOffset? LastServicedAt,
     string? CannotEditReason,
     string? CannotMoveReason,
     string? CannotRetireReason);
+
+/// <summary>An entry in the asset's service history. Kind: work_order_completed.</summary>
+public sealed record AssetHistoryResponse(Guid Id, DateTimeOffset At, string Kind, Guid? WorkOrderId, string Number, string Title, string ByName, string Details);

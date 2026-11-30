@@ -16,9 +16,11 @@ public static class Permissions
     public const string AssetsTransfer = "assets.transfer";
     public const string AssetsDispose = "assets.dispose";
     public const string WorkOrdersRead = "workorders.read";
-    public const string WorkOrdersCreate = "workorders.create";
+    public const string WorkOrdersRequest = "workorders.request";
+    public const string WorkOrdersApprove = "workorders.approve";
     public const string WorkOrdersAssign = "workorders.assign";
     public const string WorkOrdersComplete = "workorders.complete";
+    public const string WorkOrdersClose = "workorders.close";
     public const string PmManage = "pm.manage";
     public const string ChecklistsManage = "checklists.manage";
     public const string InventoryRead = "inventory.read";
@@ -40,9 +42,11 @@ public static class Permissions
         ]),
         new("workorders", "Work orders", [
             new(WorkOrdersRead, "View work orders"),
-            new(WorkOrdersCreate, "Raise requests and work orders"),
+            new(WorkOrdersRequest, "Raise work requests"),
+            new(WorkOrdersApprove, "Approve and cancel work"),
             new(WorkOrdersAssign, "Assign technicians"),
             new(WorkOrdersComplete, "Complete and sign off"),
+            new(WorkOrdersClose, "Close and reopen work"),
         ]),
         new("maintenance", "Maintenance", [
             new(PmManage, "Manage preventive schedules"),

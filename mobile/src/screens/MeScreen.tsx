@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useAuth } from '@/auth/AuthProvider';
-import { describeChange } from '@/jobs/jobs';
+import { describeChange } from '@/jobs/workorder';
 import { useOffline } from '@/offline/OfflineProvider';
 import type { ThemeMode } from '@/theme/theme';
 import { useTheme } from '@/theme/ThemeProvider';

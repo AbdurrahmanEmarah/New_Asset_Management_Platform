@@ -1,9 +1,10 @@
 import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { demoAssets } from '@/api';
+import { demoAssets, demoWorkOrders } from '@/api';
 import { createAccessApi, type AccessApi } from '@/api/access';
 import { createAssetsApi, type AssetsApi } from '@/api/assets';
+import { createWorkOrdersApi, type WorkOrdersApi } from '@/api/workorders';
 import { isThemeMode } from '@/theme/theme';
 import { useTheme } from '@/theme/ThemeProvider';
 import { readAuthConfig, type AuthConfig } from './config';
@@ -32,6 +33,10 @@ type AuthValue = {
   access: AccessApi | null;
   /** Assets and Documents for the signed-in person (sample data in demo mode); null when signed out. */
   assets: AssetsApi | null;
+  /** Work Orders for the signed-in person (sample data in demo mode); null when signed out. */
+  workorders: WorkOrdersApi | null;
+  /** True when the person may raise requests (workorders.request). */
+  canReportFaults: boolean;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -69,6 +74,8 @@ function NoAuth({ children, config }: { children: ReactNode; config: Extract<Aut
       staysSignedIn: false,
       access: null,
       assets: session.status === 'signed-in' ? demoAssets : null,
+      workorders: session.status === 'signed-in' ? demoWorkOrders : null,
+      canReportFaults: session.status === 'signed-in',
     }),
     [session, config],
   );
@@ -188,10 +195,15 @@ function KeycloakAuth({
       : null;
 
   const apis = useMemo(() => {
-    if (session.status !== 'signed-in') return { access: null, assets: null };
-    if (session.demo) return { access: null, assets: demoAssets };
+    if (session.status !== 'signed-in') return { access: null, assets: null, workorders: null, canReportFaults: false };
+    if (session.demo) return { access: null, assets: demoAssets, workorders: demoWorkOrders, canReportFaults: true };
     const token = session.accessToken;
-    return { access: accessFor(token), assets: createAssetsApi(config.apiUrl, () => token) };
+    return {
+      access: accessFor(token),
+      assets: createAssetsApi(config.apiUrl, () => token),
+      workorders: createWorkOrdersApi(config.apiUrl, () => token),
+      canReportFaults: session.me?.permissions.includes('workorders.request') ?? false,
+    };
   }, [session, accessFor, config.apiUrl]);
 
   const value = useMemo<AuthValue>(

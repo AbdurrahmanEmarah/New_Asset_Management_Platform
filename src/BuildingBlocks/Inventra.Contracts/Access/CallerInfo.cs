@@ -30,9 +30,11 @@ public static class PermissionNames
         ["assets.transfer"] = "Transfer between sites",
         ["assets.dispose"] = "Retire or dispose",
         ["workorders.read"] = "View work orders",
-        ["workorders.create"] = "Raise requests and work orders",
+        ["workorders.request"] = "Raise work requests",
+        ["workorders.approve"] = "Approve and cancel work",
         ["workorders.assign"] = "Assign technicians",
         ["workorders.complete"] = "Complete and sign off",
+        ["workorders.close"] = "Close and reopen work",
         ["pm.manage"] = "Manage preventive schedules",
         ["checklists.manage"] = "Edit inspection checklists",
         ["inventory.read"] = "View parts and stock",
@@ -47,3 +49,6 @@ public static class PermissionNames
 
     public static string Of(string key) => Labels.TryGetValue(key, out var label) ? label : key;
 }
+
+/// <summary>A person who holds a permission at a site, from Access GET /internal/people.</summary>
+public sealed record PersonInfo(Guid UserId, string Name, string Email);

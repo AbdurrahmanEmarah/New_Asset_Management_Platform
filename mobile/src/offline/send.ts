@@ -1,26 +1,32 @@
 import type { AssetsApi } from '@/api/assets';
-import { AccessDeniedError, NotFoundError, RefusedError } from '@/api/http';
-import { ApiError, type Change, type SendResult, type WorkOrdersApi } from '@/api/types';
+import { AccessDeniedError, isTryAgainSoon, NotFoundError, RefusedError } from '@/api/http';
+import { ApiError, type Change, type SendResult } from '@/api/types';
+import type { WorkOrdersApi } from '@/api/workorders';
 import type { Sender } from './queue';
 
 /**
  * Sends one queued change to the right service.
- * A refusal the person must see (400/403/404/409/413) becomes a conflict with the server's sentence;
- * anything else is thrown, so the change stays first in line and is retried.
+ * A refusal the person must see (400/403/404/409/413) becomes a conflict with the server's sentence, for the
+ * technician to review; anything else is thrown, so the change stays first in line and is retried.
  */
-export function createSender(apis: { jobs: WorkOrdersApi; assets: AssetsApi | null }): Sender {
+export function createSender(apis: { workorders: WorkOrdersApi | null; assets: AssetsApi | null }): Sender {
   return async (change: Change): Promise<SendResult> => {
-    if (change.kind !== 'asset.photo') return apis.jobs.send(change);
-    if (!apis.assets) throw new ApiError('Sign in to send this photo.');
     try {
-      await apis.assets.uploadDocument(change.assetId, {
-        uri: change.uri,
-        name: change.fileName,
-        type: change.contentType,
-        sizeBytes: change.sizeBytes,
-      });
+      if (change.kind === 'asset.photo') {
+        if (!apis.assets) throw new ApiError('Sign in to send this photo.');
+        await apis.assets.uploadDocument(change.assetId, {
+          uri: change.uri,
+          name: change.fileName,
+          type: change.contentType,
+          sizeBytes: change.sizeBytes,
+        });
+      } else {
+        if (!apis.workorders) throw new ApiError('Sign in to send this change.');
+        await apis.workorders.send(change);
+      }
       return { status: 'sent' };
     } catch (error) {
+      if (isTryAgainSoon(error)) throw error;
       if (error instanceof RefusedError || error instanceof AccessDeniedError || error instanceof NotFoundError) {
         return { status: 'conflict', message: error.message };
       }

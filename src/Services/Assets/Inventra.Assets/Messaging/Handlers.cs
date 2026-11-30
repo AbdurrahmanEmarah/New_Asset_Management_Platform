@@ -2,6 +2,8 @@ using Inventra.Assets.Data;
 using Inventra.Assets.Domain;
 using Inventra.BuildingBlocks.Data;
 using Inventra.Contracts.Access;
+using Inventra.Contracts.Assets;
+using Inventra.Contracts.WorkOrders;
 using Inventra.Contracts.Catalog;
 using Inventra.Contracts.Tenancy;
 using Microsoft.EntityFrameworkCore;
@@ -60,5 +62,39 @@ public static class SiteSyncHandler
         if (site is null) db.Sites.Add(site = SiteCopy.Create(clientId, siteId));
         if (!site.TryApply(name, code, active, at)) return;
         await db.SaveChangesAsync(ct);
+    }
+}
+
+/// <summary>Completed work: the asset's last service time and an entry in its history. Redelivery adds nothing.</summary>
+public static class WorkOrderCompletedHandler
+{
+    public static async Task Handle(Contracts.WorkOrders.WorkOrderCompleted m, AssetsDbContext db, ITenantContext tenant, CancellationToken ct)
+    {
+        await tenant.UseAsync(m.ClientId, ct);
+        if (await db.History.AnyAsync(h => h.WorkOrderId == m.WorkOrderId, ct)) return;
+        var asset = await db.Assets.FirstOrDefaultAsync(a => a.Id == m.AssetId, ct);
+        if (asset is null) return; // never an asset of this client: nothing to record against
+        asset.Serviced(m.CompletedAt);
+        db.History.Add(AssetHistoryEntry.WorkOrderCompleted(m));
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+        {
+            // The same completion delivered twice at once: the other delivery recorded it.
+        }
+    }
+}
+
+/// <summary>Another service (Work Orders) needs a copy of every asset of the client, once, for clients from before it existed.</summary>
+public static class AssetsRequestedHandler
+{
+    public static async Task Handle(AssetsRequested m, AssetsDbContext db, ITenantContext tenant, Wolverine.EntityFrameworkCore.IDbContextOutbox<AssetsDbContext> outbox, CancellationToken ct)
+    {
+        await tenant.UseAsync(m.ClientId, ct);
+        var assets = await db.Assets.AsNoTracking().ToListAsync(ct);
+        foreach (var a in assets) await outbox.PublishAsync(a.Changed());
+        await outbox.SaveChangesAndFlushMessagesAsync(ct);
     }
 }

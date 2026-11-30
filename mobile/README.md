@@ -2,7 +2,7 @@
 
 The technicians' app: my jobs, job checklist and readings, complete a job, and scan an asset's QR tag. Built with Expo (SDK 58), Expo Router and TypeScript.
 
-For now the screens run on **sample data** (`src/api/mock.ts`) behind one API module (`src/api/index.ts`), ready to switch to the Work Orders API in phase 3.
+Signed in, the app uses the real Access, Assets, Documents and Work Orders APIs through the gateway. **Use sample data** (development only) runs everything on sample APIs (`src/api/mock*.ts`) instead.
 
 ## Run it on your PC (Windows PowerShell)
 
@@ -69,9 +69,13 @@ The phone app keeps you signed in: the refresh token is stored in the phone's se
 
 Scan an asset's QR tag (or type the tag) to open it: name, tag, type, status, location, its fields, and its documents. Tap a document to open it. **Add a photo** takes a picture with the camera and uploads it to the asset (up to 25 MB); without signal the photo waits on the phone and uploads later. With **Use sample data** the assets come from sample data too (try `INV-00417`).
 
+## Jobs
+
+**My jobs** lists the work orders assigned to you (Open or Overdue). A job shows its asset (tap to open it), priority, due date, and the moves the server allows: Start, Put on hold (with a reason), Resume and Complete (with an optional note). A move that isn't possible says why. Tick checklist steps; a step with a unit needs its reading first. Add notes, log labour minutes, and add photos (they go to the job's asset). From an asset you can **Report a fault**, if your role lets you raise requests.
+
 ## Offline
 
-Every change (ticking a step, typing a reading, completing a job, adding a photo) is saved on the phone first and sent in order. Without signal the app shows **"Offline: N changes saved on this phone"** and retries every 15 seconds. If the server refuses a change (for example the job was completed by someone else), the app shows the server's reason and carries on with the rest.
+Every change (start, hold, resume, complete, ticking a step with its reading, notes, labour, photos) is saved on the phone first and sent in order. Without signal the app shows **"Offline: N changes saved on this phone"** and retries every 15 seconds. If the server refuses a change (for example someone else put the job on hold), the app shows the server's reason and asks you to review the job: later changes to that job wait until you choose **Send again** or **Discard**. Changes to other jobs carry on.
 
 To try it, press the Wi-Fi icon on **My jobs**: the sample API then behaves as if there were no signal.
 

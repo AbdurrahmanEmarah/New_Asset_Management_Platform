@@ -81,3 +81,11 @@ async function problemDetail(response: Response): Promise<string | null> {
     return null;
   }
 }
+
+/**
+ * The 409 Work Orders answers while a client's asset copies are still arriving
+ * ("…still being loaded. Try again in a few seconds."). It clears by itself, so it is retried, not reviewed.
+ */
+export function isTryAgainSoon(error: unknown): boolean {
+  return error instanceof RefusedError && error.status === 409 && /try again in a few seconds/i.test(error.message);
+}
