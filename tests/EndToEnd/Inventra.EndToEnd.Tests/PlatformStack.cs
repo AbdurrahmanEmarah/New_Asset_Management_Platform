@@ -69,7 +69,7 @@ public sealed class PlatformStack : IAsyncLifetime
         try
         {
             await _app.StartAsync(ct);
-            foreach (var name in new[] { "keycloak", "rabbitmq", "tenancy", "access", "catalog", "assets", "documents", "workorders", "notifications", "gateway" })
+            foreach (var name in new[] { "keycloak", "rabbitmq", "tenancy", "access", "catalog", "assets", "documents", "workorders", "notifications", "inventory", "gateway" })
             {
                 await _app.ResourceNotifications.WaitForResourceHealthyAsync(name, ct);
             }
