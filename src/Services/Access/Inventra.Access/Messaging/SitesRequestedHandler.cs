@@ -20,6 +20,10 @@ public static class SitesRequestedHandler
     public static Task Handle(Contracts.Inventory.InventorySitesRequested message, AccessDbContext db, ITenantContext tenant, IDbContextOutbox<AccessDbContext> outbox, CancellationToken ct) =>
         ResendAsync(message.ClientId, message.RequestedAt, db, tenant, outbox, ct);
 
+    /// <summary>The same for Search's first index of the client (site names on results).</summary>
+    public static Task Handle(Contracts.Search.SearchIndexRequested message, AccessDbContext db, ITenantContext tenant, IDbContextOutbox<AccessDbContext> outbox, CancellationToken ct) =>
+        ResendAsync(message.ClientId, message.RequestedAt, db, tenant, outbox, ct);
+
     private static async Task ResendAsync(Guid clientId, DateTimeOffset at, AccessDbContext db, ITenantContext tenant, IDbContextOutbox<AccessDbContext> outbox, CancellationToken ct)
     {
         await tenant.UseAsync(clientId, ct);

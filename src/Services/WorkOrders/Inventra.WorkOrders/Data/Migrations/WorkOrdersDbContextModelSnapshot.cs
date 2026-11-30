@@ -98,6 +98,12 @@ namespace Inventra.WorkOrders.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("type_id");
 
+                    b.Property<string>("TypeName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("type_name");
+
                     b.HasKey("AssetId")
                         .HasName("pk_assets");
 
@@ -361,6 +367,11 @@ namespace Inventra.WorkOrders.Data.Migrations
                     b.Property<DateOnly?>("DueOn")
                         .HasColumnType("date")
                         .HasColumnName("due_on");
+
+                    b.Property<string>("History")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("history");
 
                     b.Property<string>("HoldReason")
                         .HasMaxLength(500)

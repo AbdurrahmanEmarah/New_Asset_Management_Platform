@@ -102,6 +102,7 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
             e.Property(w => w.Number).HasMaxLength(20);
             e.Property(w => w.Title).HasMaxLength(200);
             e.Property(w => w.Status).HasMaxLength(16);
+            e.Property(w => w.AssetTag).HasMaxLength(20);
         });
 
         model.Entity<PurchaseRequest>(e =>
@@ -178,12 +179,14 @@ public sealed class InventoryDbContext(DbContextOptions<InventoryDbContext> opti
 
     /// <summary>Saves news about a work order in one statement (parallel or late deliveries are safe; older news never wins).</summary>
     public async Task UpsertWorkOrderAsync(Guid tenantId, Guid workOrderId, string number, string title, Guid? siteId, string status, Guid? assigneeId,
-        DateTimeOffset at, CancellationToken ct) =>
+        DateTimeOffset at, CancellationToken ct, Guid? assetId = null, string assetTag = "") =>
         await Database.ExecuteSqlAsync($"""
-            INSERT INTO work_orders (work_order_id, tenant_id, number, title, site_id, status, assignee_id, changed_at)
-            VALUES ({workOrderId}, {tenantId}, {number}, {title}, {siteId}, {status}, {assigneeId}, {at})
+            INSERT INTO work_orders (work_order_id, tenant_id, number, title, site_id, status, assignee_id, asset_id, asset_tag, changed_at)
+            VALUES ({workOrderId}, {tenantId}, {number}, {title}, {siteId}, {status}, {assigneeId}, {assetId}, {assetTag}, {at})
             ON CONFLICT (work_order_id) DO UPDATE SET
                 number = excluded.number, title = CASE WHEN excluded.title = '' THEN work_orders.title ELSE excluded.title END,
+                asset_id = COALESCE(excluded.asset_id, work_orders.asset_id),
+                asset_tag = CASE WHEN excluded.asset_tag = '' THEN work_orders.asset_tag ELSE excluded.asset_tag END,
                 site_id = excluded.site_id, status = excluded.status, assignee_id = excluded.assignee_id, changed_at = excluded.changed_at
             WHERE work_orders.changed_at <= excluded.changed_at
             """, ct);

@@ -183,7 +183,7 @@ public static class AssetEndpoints
             db.Assets.Add(asset);
             await outbox.PublishAsync(caller.Activity(Service, "asset.created", "asset", asset.Id, $"Added {asset.Tag} {asset.Name} ({type.Name}).", now));
             await outbox.PublishAsync(new ClientAssetsCounted(caller.TenantId, count + 1, now));
-            await outbox.PublishAsync(asset.Changed());
+            await outbox.PublishAsync(asset.Changed(type.Name));
             try
             {
                 await outbox.SaveChangesAndFlushMessagesAsync(ct);
@@ -267,7 +267,8 @@ public static class AssetEndpoints
 
     private static async Task<IResult> SaveAsync(Asset asset, ClientCaller caller, AssetsDbContext db, IDbContextOutbox<AssetsDbContext> outbox, CancellationToken ct)
     {
-        await outbox.PublishAsync(asset.Changed());
+        var typeName = await db.Types.AsNoTracking().Where(t => t.TypeId == asset.TypeId).Select(t => t.Name).FirstOrDefaultAsync(ct) ?? "";
+        await outbox.PublishAsync(asset.Changed(typeName));
         try
         {
             await outbox.SaveChangesAndFlushMessagesAsync(ct);

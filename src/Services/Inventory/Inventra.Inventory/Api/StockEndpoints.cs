@@ -21,7 +21,7 @@ public static class StockEndpoints
 
         var movements = app.MapGroup("/movements").WithTags("Stock movements");
         movements.MapGet("/", ListMovements).RequirePermission(Read, Manage).Produces<MovementPage>()
-            .WithSummary("The stock ledger, newest first. Filter by storeId, partId, workOrderId and kind.");
+            .WithSummary("The stock ledger, newest first. Filter by storeId, partId, workOrderId and kind (receive, issue, return, adjust, transfer, transfer_out, transfer_in).");
         movements.MapPost("/receive", Receive).RequirePermission(Manage).Produces<StockChangeResponse>().ProducesValidationProblem().ProducesProblem(404).ProducesProblem(409);
         movements.MapPost("/issue", Issue).RequirePermission(Manage).Produces<StockChangeResponse>().ProducesValidationProblem().ProducesProblem(404).ProducesProblem(409);
         movements.MapPost("/return", Return).RequirePermission(Manage).Produces<StockChangeResponse>().ProducesValidationProblem().ProducesProblem(404).ProducesProblem(409);
@@ -95,9 +95,11 @@ public static class StockEndpoints
         if (workOrderId is { } w) query = query.Where(m => m.WorkOrderId == w);
         if (!string.IsNullOrWhiteSpace(kind))
         {
-            if (!Enum.TryParse<MovementKind>(kind.Replace("_", ""), true, out var k) || int.TryParse(kind, out _))
-                return new FieldErrors().Add("kind", "Use receive, issue, return, adjust, transfer_out or transfer_in.").ToResult();
-            query = query.Where(m => m.Kind == k);
+            if (kind.Trim().Equals("transfer", StringComparison.OrdinalIgnoreCase))
+                query = query.Where(m => m.Kind == MovementKind.TransferOut || m.Kind == MovementKind.TransferIn); // both halves of each transfer
+            else if (!Enum.TryParse<MovementKind>(kind.Replace("_", ""), true, out var k) || int.TryParse(kind, out _))
+                return new FieldErrors().Add("kind", "Use receive, issue, return, adjust, transfer (both halves), transfer_out or transfer_in.").ToResult();
+            else query = query.Where(m => m.Kind == k);
         }
 
         var size = Math.Clamp(pageSize ?? 50, 1, 200);

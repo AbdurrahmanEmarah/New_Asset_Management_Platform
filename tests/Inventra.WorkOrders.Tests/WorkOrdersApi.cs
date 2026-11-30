@@ -40,7 +40,7 @@ public sealed class WorkOrdersApi : ServiceApi<Program>
     public async Task<Guid> AssetAsync(Guid clientId, Guid? siteId, Guid? typeId = null, string tag = "PMP-0001", bool retired = false, Guid? id = null, DateTimeOffset? at = null)
     {
         var assetId = id ?? Guid.NewGuid();
-        await DeliverAsync(new AssetChanged(clientId, assetId, tag, $"Pump {tag}", typeId ?? Guid.NewGuid(), siteId, retired, at ?? DateTimeOffset.UtcNow));
+        await DeliverAsync(new AssetChanged(clientId, assetId, tag, $"Pump {tag}", typeId ?? Guid.NewGuid(), siteId, retired, at ?? DateTimeOffset.UtcNow, "Pump"));
         return assetId;
     }
 
@@ -89,9 +89,16 @@ public sealed class FakeAssets : IAssetLookup
             : (AssetLookupResult.NotFound, null));
 }
 
-/// <summary>Stands in for Access /internal/people: who holds workorders.complete at which sites.</summary>
+/// <summary>Stands in for Access /internal/people (who holds workorders.complete at which sites) and /sites (names).</summary>
 public sealed class FakePeople : IPeopleDirectory
 {
+    private readonly ConcurrentDictionary<Guid, string> _sites = new();
+
+    public void Site(Guid id, string name) => _sites[id] = name;
+
+    public Task<IReadOnlyDictionary<Guid, string>> SiteNamesAsync(HttpContext http, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyDictionary<Guid, string>>(new Dictionary<Guid, string>(_sites));
+
     private readonly ConcurrentBag<(Guid Client, PersonInfo Person, Guid[] Sites)> _people = [];
 
     public void Add(Guid client, PersonInfo person, Guid[] sites) => _people.Add((client, person, sites));

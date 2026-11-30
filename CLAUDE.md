@@ -23,6 +23,7 @@ Inventra is a multi-tenant asset management SaaS. Each client company manages it
 | Messaging | Wolverine with a PostgreSQL outbox/inbox (schema `wolverine`), in `src/BuildingBlocks/Inventra.BuildingBlocks.Messaging`. Event contracts are in `Inventra.Contracts`. Transport: Azure Service Bus when `ServiceBus:FullyQualifiedNamespace` is set, RabbitMQ when `ConnectionStrings:rabbitmq` is set, local queues in tests. |
 | Web | `web/`: one npm package with apps under `web/apps/*` (`admin` on 5173, `client` on 5174) and shared code in `web/shared`. React 19, React Router 7, Vite 7, TypeScript 5.9, Vitest 4.0, ESLint 9. |
 | Packages | Central package management in `Directory.Packages.props`. NuGet audit fails the build on advisories. |
+| Exports | `Exports.File` in `BuildingBlocks/Http`: CSV (UTF-8 BOM, formula-safe) or XLSX (MiniExcel), 100,000-row limit with a plain refusal. |
 
 ## Services
 
@@ -35,7 +36,9 @@ Inventra is a multi-tenant asset management SaaS. Each client company manages it
 | Notifications (`src/Services/Notifications`, 5207, `notificationsdb`) | Built (milestone 04): in-app notifications from work order events (assigned, status changes for requesters, daily overdue). See `docs/notifications.md`. |
 | Inventory (`src/Services/Inventory`, 5208, `inventorydb`) | Built (milestone 05): parts catalogue, stores at sites, append-only stock ledger, parts reserved on work orders and issued on completion, low stock, purchase requests. See `docs/inventory.md`. |
 | Field app (Expo) | Phase 4. |
-| Search, Audit, Integration, Reporting | Phase 5. |
+| Search (`src/Services/Search`, 5209, `searchdb`) | Built (milestone 06): full-text search over assets, work orders and parts with each type's permissions, fed by events. See `docs/search.md`. |
+| Reports and audit explorer | Built (milestone 06), in the owning services: asset register export, work order history, PM compliance, MTTR, downtime, stock valuation, parts usage, audit filters and CSV. See `docs/reports.md`. |
+| Integration | Phase 5. |
 
 ## Conventions
 
