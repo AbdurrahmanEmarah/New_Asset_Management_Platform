@@ -84,7 +84,7 @@ export function MovementsPage() {
                       {m.reason || (m.workOrderNumber ? null : <span className="muted">—</span>)}
                       {m.workOrderId ? <div><Link to={`/work-orders/${m.workOrderId}`} className="mono">{m.workOrderNumber}</Link></div> : null}
                       {m.purchaseRequestId ? <div><Link to={`/inventory/purchases/${m.purchaseRequestId}`}>Purchase request</Link></div> : null}
-                      {m.unitCost !== null ? <div className="muted" style={{ fontSize: 13 }}>at {formatMoney(m.unitCost)} each unit</div> : null}
+                      {m.unitCost !== null ? <div className="muted" style={{ fontSize: 13 }}>{formatMoney(m.unitCost)} per {m.part.unit}</div> : null}
                     </td>
                     <td>{m.byName}</td>
                   </tr>
