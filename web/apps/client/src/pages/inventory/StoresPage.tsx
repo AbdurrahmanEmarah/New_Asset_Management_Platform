@@ -140,7 +140,7 @@ export function StockPage() {
         <div style={{ flexGrow: 1 }}>
           <div className="eyebrow">Inventory · Stock</div>
           <h1>Stock</h1>
-          <p className="muted" style={{ margin: '4px 0 0' }}>What each store holds. A part is low when what's available is at or below its minimum.</p>
+          <p className="muted" style={{ margin: '4px 0 0' }}>What each store holds. A part is low when what's available drops below its minimum.</p>
         </div>
         <Link className="btn" to="/inventory/movements">Receive, issue or count</Link>
       </div>
@@ -235,7 +235,7 @@ function StockSettingsDialog({ level, onClose, onSaved }: { level: StockLevel; o
       <form onSubmit={submit} noValidate className="stack-form">
         {formError ? <Notice kind="error">{formError}</Notice> : null}
         <div className="form-row">
-          <Field label={`Minimum level (${level.part.unit})`} error={errors.minLevel} hint="Marked low at or below this." style={{ flex: '1 1 150px' }}>
+          <Field label={`Minimum level (${level.part.unit})`} error={errors.minLevel} hint="Marked low when what's available drops below this." style={{ flex: '1 1 150px' }}>
             <input className="input mono" inputMode="decimal" value={form.minLevel} onChange={(e) => { setForm({ ...form, minLevel: e.target.value }); setErrors({ ...errors, minLevel: undefined }); }} />
           </Field>
           <Field label={`Reorder quantity (${level.part.unit})`} error={errors.reorderQuantity} hint="Suggested for purchase requests." style={{ flex: '1 1 150px' }}>
