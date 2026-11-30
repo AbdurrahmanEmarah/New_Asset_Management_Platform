@@ -39,6 +39,11 @@ export function sitesWith(me: AccessMe, permission: string): 'all' | string[] {
   return [...new Set(roles.flatMap((r) => r.siteIds))];
 }
 
+/** Whether a navigation item that needs `permission` is shown: no permission needed, held, or support staff on a pass. */
+export function canSee(me: AccessMe, permission: string | undefined): boolean {
+  return !permission || can(me, permission) || !!me.supportSession;
+}
+
 /** Like needs(), for reading or exporting: a read-only support pass may do it, as may anyone holding the permission. */
 export function readReason(me: AccessMe, permission: string, what: string): string | null {
   return can(me, permission) || me.supportSession ? null : `You need the ${permission} permission to ${what}. Ask an Admin.`;

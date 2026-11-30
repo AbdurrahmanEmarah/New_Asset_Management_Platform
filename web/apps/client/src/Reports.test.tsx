@@ -208,3 +208,18 @@ describe('Dashboard report tiles', () => {
     expect(screen.queryByRole('link', { name: /^PM compliance/ })).not.toBeInTheDocument();
   });
 });
+
+describe('Navigation follows the permissions', () => {
+  it('shows Reports and Audit log to people who may use them', async () => {
+    renderWorkspace('/settings/users');
+    expect(await screen.findByRole('link', { name: 'Reports' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Audit log' })).toBeInTheDocument();
+  });
+
+  it('leaves them out without reports.view and audit.view', async () => {
+    renderWorkspace('/settings/users', { api: withPermissions(['users.manage', 'workorders.read']) });
+    expect(await screen.findByRole('link', { name: 'Roles & permissions' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Reports' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Audit log' })).not.toBeInTheDocument();
+  });
+});

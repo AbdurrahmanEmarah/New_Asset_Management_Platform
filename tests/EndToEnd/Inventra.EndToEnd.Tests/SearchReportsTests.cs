@@ -163,9 +163,9 @@ public sealed class SearchReportsTests(PlatformStack stack) : AccessTest(stack)
         Assert.True(audit.Status == 403, $"A Technician's audit log answered {audit.Status}: {audit.Body}");
     }
 
-    // BUG G (reported): the Reports link (Shell MAIN_NAV) and the Settings "Audit log" link aren't gated by
-    // reports.view / audit.view, so a Technician sees both and lands on a page that only says "403".
-    [Fact(Skip = "Waiting for Reports and Audit log links to follow reports.view / audit.view (Web, milestone 06)")]
+    // BUG G (fixed in milestone 06): the Reports link and the Settings "Audit log" link follow reports.view /
+    // audit.view, so a Technician no longer sees links to pages that would only answer 403.
+    [Fact]
     public async Task People_without_the_permissions_see_no_Reports_or_Audit_log_links()
     {
         var p = await PlantAsync("RepNav");

@@ -5,13 +5,15 @@ import { Button, LogoMark, Notice, ThemeSwitch } from '../../../../shared/ui';
 import type { ThemeMode } from '../../../../shared/theme/theme';
 import { ACCESS_LABELS } from '../api/access';
 import { useApi } from '../api/context';
-import { useMe } from '../me';
+import { canSee, useMe } from '../me';
 import { GlobalSearch } from './GlobalSearch';
 import { NotificationBell } from './NotificationBell';
 
 interface TopItem {
   label: string;
   to?: string;
+  /** Shown only to people who hold this permission (or support staff on a pass). */
+  permission?: string;
   /** Shown for parts not built yet, so nothing looks broken. */
   comingIn?: string;
 }
@@ -21,7 +23,7 @@ export const MAIN_NAV: TopItem[] = [
   { label: 'Assets', to: '/assets' },
   { label: 'Work orders', to: '/work-orders' },
   { label: 'Inventory', to: '/inventory' },
-  { label: 'Reports', to: '/reports' },
+  { label: 'Reports', to: '/reports', permission: 'reports.view' },
   { label: 'Settings', to: '/settings' },
 ];
 
@@ -37,7 +39,7 @@ export function Shell({ children, onSignOut }: { children: ReactNode; onSignOut:
           <span className="topbar-company">{me.company.name}</span>
         </div>
         <nav aria-label="Main" className="topnav">
-          {MAIN_NAV.map((item) =>
+          {MAIN_NAV.filter((item) => canSee(me, item.permission)).map((item) =>
             item.to ? (
               <NavLink key={item.label} to={item.to} className={({ isActive }) => `top${isActive ? ' top-on' : ''}`}>{item.label}</NavLink>
             ) : (

@@ -1,6 +1,8 @@
 import { NavLink, Outlet } from 'react-router';
+import { canSee, useMe } from '../me';
 
-interface SideItem { label: string; to?: string; comingIn?: string }
+/** permission: the item is shown only to people who hold it (or support staff on a pass). */
+interface SideItem { label: string; to?: string; comingIn?: string; permission?: string }
 
 export const SETTINGS_NAV: { heading: string; items: SideItem[] }[] = [
   {
@@ -20,19 +22,20 @@ export const SETTINGS_NAV: { heading: string; items: SideItem[] }[] = [
       { label: 'Maintenance schedules', to: '/settings/maintenance' },
       { label: 'Modules', comingIn: 'Modules arrive in a later release.' },
       { label: 'Integrations', comingIn: 'Integrations arrive in phase 5.' },
-      { label: 'Audit log', to: '/settings/audit' },
+      { label: 'Audit log', to: '/settings/audit', permission: 'audit.view' },
     ],
   },
 ];
 
 export function SettingsLayout() {
+  const me = useMe();
   return (
     <div className="settings">
       <nav aria-label="Settings" className="settings-nav">
         {SETTINGS_NAV.map((group) => (
           <div key={group.heading} className="settings-group">
             <div className="eyebrow settings-heading">{group.heading}</div>
-            {group.items.map((item) =>
+            {group.items.filter((item) => canSee(me, item.permission)).map((item) =>
               item.to ? (
                 <NavLink key={item.label} to={item.to} className={({ isActive }) => `sidelink${isActive ? ' sidelink-on' : ''}`}>{item.label}</NavLink>
               ) : (
