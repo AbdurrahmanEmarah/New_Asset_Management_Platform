@@ -3,6 +3,7 @@ import { useIsFocused, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import type { AssetSummary } from '@/api/assets';
+import type { Part } from '@/api/inventory';
 import { useAuth } from '@/auth/AuthProvider';
 import { tagFromQr, tagProblem } from '@/jobs/tags';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -17,13 +18,14 @@ type Lookup =
   | { status: 'loading'; tag: string }
   | { status: 'error'; tag: string; message: string }
   | { status: 'not-found'; tag: string }
+  | { status: 'part'; tag: string; part: Part }
   | { status: 'found'; tag: string; asset: AssetSummary };
 
 export function ScanScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const focused = useIsFocused();
-  const { assets } = useAuth();
+  const { assets, inventory } = useAuth();
   const [permission, requestPermission] = useCameraPermissions();
   const [typed, setTyped] = useState('');
   const [lookup, setLookup] = useState<Lookup>({ status: 'idle' });
@@ -32,10 +34,23 @@ export function ScanScreen() {
   const find = (tag: string) => {
     if (!assets) return;
     setLookup({ status: 'loading', tag });
-    assets.findByTag(tag).then(
-      (asset) => {
-        setLookup(asset ? { status: 'found', tag, asset } : { status: 'not-found', tag });
-        if (asset) router.push(`/asset/${asset.id}`);
+    // An asset tag first; otherwise the code may be a part number from a part label.
+    const lookUp = async () => {
+      const asset = await assets.findByTag(tag);
+      if (asset) return { asset, part: null };
+      return { asset: null, part: inventory ? await inventory.findPartByNumber(tag) : null };
+    };
+    lookUp().then(
+      ({ asset, part }) => {
+        if (asset) {
+          setLookup({ status: 'found', tag, asset });
+          router.push(`/asset/${asset.id}`);
+        } else if (part) {
+          setLookup({ status: 'part', tag, part });
+          router.push(`/part/${part.id}`);
+        } else {
+          setLookup({ status: 'not-found', tag });
+        }
       },
       (error: unknown) =>
         setLookup({ status: 'error', tag, message: error instanceof Error ? error.message : String(error) }),
@@ -127,13 +142,23 @@ export function ScanScreen() {
           />
         </View>
 
-        <Result lookup={lookup} onRetry={find} onOpen={(id) => router.push(`/asset/${id}`)} />
+        <Result lookup={lookup} onRetry={find} onOpen={(id) => router.push(`/asset/${id}`)} onOpenPart={(id) => router.push(`/part/${id}`)} />
       </ScrollView>
     </Screen>
   );
 }
 
-function Result({ lookup, onRetry, onOpen }: { lookup: Lookup; onRetry: (tag: string) => void; onOpen: (assetId: string) => void }) {
+function Result({
+  lookup,
+  onRetry,
+  onOpen,
+  onOpenPart,
+}: {
+  lookup: Lookup;
+  onRetry: (tag: string) => void;
+  onOpen: (assetId: string) => void;
+  onOpenPart: (partId: string) => void;
+}) {
   const { colors } = useTheme();
   switch (lookup.status) {
     case 'idle':
@@ -151,6 +176,20 @@ function Result({ lookup, onRetry, onOpen }: { lookup: Lookup; onRetry: (tag: st
       );
     case 'not-found':
       return <Text accessibilityRole="alert">No asset with tag {lookup.tag} at your sites. Check the code under the QR tag and try again.</Text>;
+    case 'part':
+      return (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Open part ${lookup.part.number}: ${lookup.part.name}`}
+          onPress={() => onOpenPart(lookup.part.id)}
+          style={[styles.card, { borderColor: colors.line, backgroundColor: colors.surface }]}
+        >
+          <Text variant="mono" color="action">
+            {lookup.part.number}
+          </Text>
+          <Text variant="strong">{lookup.part.name}</Text>
+        </Pressable>
+      );
     case 'found':
       return (
         <Pressable

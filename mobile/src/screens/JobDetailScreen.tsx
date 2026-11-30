@@ -15,6 +15,7 @@ import { Screen } from '@/ui/Screen';
 import { EmptyState, ErrorState, Loading } from '@/ui/States';
 import { StatusPill } from '@/ui/StatusPill';
 import { Text } from '@/ui/Text';
+import { JobParts } from './JobParts';
 
 type Change = (c: WorkOrderChange) => Promise<void>;
 
@@ -134,6 +135,8 @@ export function JobDetailScreen() {
             ))}
           </View>
         ) : null}
+
+        <JobParts job={job} />
 
         {editable ? <Notes job={job} change={change} /> : null}
         {editable ? <Labour job={job} change={change} /> : null}

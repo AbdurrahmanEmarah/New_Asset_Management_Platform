@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { workOrderOf } from '@/api/types';
 import type { ActionOption, WorkOrder, WorkOrderChange } from '@/api/workorders';
 import { useAuth } from '@/auth/AuthProvider';
 import { useLoad, type Loadable } from '@/hooks';
@@ -25,7 +26,8 @@ export function useWorkOrder(id: string): {
 } {
   const { workorders } = useAuth();
   const { state, saveChange } = useOffline();
-  const pendingHere = state.pending.filter((p) => p.change.kind !== 'asset.photo' && p.change.workOrderId === id);
+  // The job's own moves, ticks, notes and labour (part lines are loaded separately, by Inventory).
+  const pendingHere = state.pending.filter((p) => p.change.kind.startsWith('wo.') && workOrderOf(p.change) === id);
   // Reload when changes to this job have been sent, so the server's copy (and its actions) are current.
   const [load, reload] = useLoad(() => (workorders ? loadJob(workorders, id) : Promise.resolve(null)), [id, workorders, pendingHere.length]);
   // Changes made on this screen stay applied on top of the copy that was loaded when they were made.
@@ -42,7 +44,7 @@ export function useWorkOrder(id: string): {
     job,
     actions: job ? (waiting ? localActions(job) : job.actions) : [],
     waiting,
-    conflicts: state.conflicts.filter((c) => c.change.kind !== 'asset.photo' && c.change.workOrderId === id),
+    conflicts: state.conflicts.filter((c) => workOrderOf(c.change) === id),
     change: async (c) => {
       setMade((m) => ({ base: load.data, changes: m.base === load.data ? [...m.changes, c] : [c] }));
       await saveChange(c);
