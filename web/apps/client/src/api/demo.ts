@@ -5,6 +5,7 @@
  * Its data matches the Roles mockup on the design canvas.
  */
 import { ApiError } from '../../../../shared/api/http';
+import { brandingOf, createDemoBranding, type DemoBranding } from './demoBranding';
 import type {
   AccessApi, AuditEntry, AuditFilters, AccessMe, AssignmentInput, InvitationLink, NewInvite, PermissionArea, Role, RoleInput, Site, SiteInput, SupportPass, User,
 } from './access';
@@ -118,6 +119,8 @@ export function filterAudit(entries: AuditEntry[], q: AuditFilters): AuditEntry[
 }
 
 export interface DemoOptions {
+  /** Shared with the Documents fake, so a logo uploaded there shows in /me. */
+  branding?: DemoBranding;
   meId?: string;
   /** Permissions removed from the signed-in person, to try the read-only screens. */
   withoutPermissions?: string[];
@@ -128,6 +131,7 @@ export interface DemoOptions {
 const clone = <T,>(v: T): T => structuredClone(v);
 
 export function createDemoAccessApi(options: DemoOptions = {}): AccessApi {
+  const brand = options.branding ?? createDemoBranding();
   const meId = options.meId ?? 'u-mona';
   const seatLimit = options.seatLimit ?? 25;
   const now = options.now ?? (() => new Date());
@@ -219,7 +223,7 @@ export function createDemoAccessApi(options: DemoOptions = {}): AccessApi {
     const removed = new Set(options.withoutPermissions ?? []);
     const mine = u.roles.map((a) => ({ ...assigned(a), permissions: [...roles.find((x) => x.id === a.roleId)!.permissions] }));
     const permissions = [...new Set(mine.flatMap((g) => g.permissions))].filter((p) => !removed.has(p));
-    return { userId: u.id, name: u.name, email: u.email, theme, company: { id: 'c1', name: 'Gulf Facilities Co.', slug: 'gulf-fm' }, isOwner: isOwner(u), permissions, roles: mine, supportSession: null };
+    return { userId: u.id, name: u.name, email: u.email, theme, company: { id: 'c1', name: 'Gulf Facilities Co.', slug: 'gulf-fm' }, isOwner: isOwner(u), permissions, roles: mine, supportSession: null, branding: brandingOf(brand, 'Gulf Facilities Co.') };
   }
 
   return {
@@ -228,6 +232,15 @@ export function createDemoAccessApi(options: DemoOptions = {}): AccessApi {
     auditExport: async (f) => {
       const rows = filterAudit(AUDIT_SEEDS, f).map((e) => [e.at, e.actorName, e.actorKind, e.action, e.targetType ?? '', e.targetId ?? '', `"${e.details.replace(/"/g, '""')}"`].join(','));
       return { blob: new Blob([['at,actor,kind,action,subject type,subject id,details', ...rows].join('\n')], { type: 'text/csv' }), fileName: 'audit-log.csv' };
+    },
+    branding: async () => brandingOf(brand, 'Gulf Facilities Co.'),
+    updateBranding: async (body) => {
+      if (!isOwner(me())) throw new ApiError(403, 'Only the Owner can change the company profile.');
+      const name = body.displayName?.trim() || null;
+      if (name && name.length > 80) throw new ApiError(400, 'Fix the highlighted fields and try again.', { displayName: ['Use 80 characters or fewer.'] });
+      brand.customDisplayName = name;
+      brand.defaultTheme = body.defaultTheme;
+      return brandingOf(brand, 'Gulf Facilities Co.');
     },
     savePreferences: async (t) => {
       theme = t;

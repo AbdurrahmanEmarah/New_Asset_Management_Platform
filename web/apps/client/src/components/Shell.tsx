@@ -1,12 +1,14 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { NavLink } from 'react-router';
 import { initials } from '../../../../shared/errors';
-import { Button, LogoMark, Notice, ThemeSwitch } from '../../../../shared/ui';
+import { Button, Notice, ThemeSwitch } from '../../../../shared/ui';
 import type { ThemeMode } from '../../../../shared/theme/theme';
 import { ACCESS_LABELS } from '../api/access';
 import { useApi } from '../api/context';
 import { canSee, useMe } from '../me';
 import { GlobalSearch } from './GlobalSearch';
+import { AnnouncementBanner } from './AnnouncementBanner';
+import { CompanyBrand } from './CompanyBrand';
 import { NotificationBell } from './NotificationBell';
 
 interface TopItem {
@@ -34,10 +36,7 @@ export function Shell({ children, onSignOut }: { children: ReactNode; onSignOut:
   return (
     <div className="app">
       <header className="topbar">
-        <div className="topbar-brand">
-          <LogoMark size={26} fill="var(--text)" />
-          <span className="topbar-company">{me.company.name}</span>
-        </div>
+        <CompanyBrand />
         <nav aria-label="Main" className="topnav">
           {MAIN_NAV.filter((item) => canSee(me, item.permission)).map((item) =>
             item.to ? (
@@ -55,6 +54,7 @@ export function Shell({ children, onSignOut }: { children: ReactNode; onSignOut:
         <NotificationBell />
         <UserMenu onSignOut={onSignOut} />
       </header>
+      <AnnouncementBanner />
       {me.supportSession ? (
         <div className="support-banner">
           <Notice kind="warn">

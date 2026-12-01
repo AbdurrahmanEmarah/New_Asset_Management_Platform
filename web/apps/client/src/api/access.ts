@@ -33,7 +33,21 @@ export interface AccessMe {
   roles: MeRole[];
   /** Set when platform support staff are inside this company on a support pass. */
   supportSession: { passId: string; access: SupportAccess; expiresAt: string } | null;
+  /** The company's display name, default theme and logo. Optional until every Access deploy sends it. */
+  branding?: Branding;
 }
+
+export interface Branding {
+  /** customDisplayName, or the company's registered name. */
+  displayName: string;
+  customDisplayName: string | null;
+  /** For people whose own theme is "system". */
+  defaultTheme: ThemeMode;
+  /** Set when there's a logo: fetch GET /api/documents/branding/logo for a signed link. */
+  logoUrl: string | null;
+  logoRevision: number | null;
+}
+export interface BrandingInput { displayName: string | null; defaultTheme: ThemeMode }
 
 export type UserStatus = 'active' | 'invited' | 'deactivated';
 export type UserFilter = 'all' | UserStatus;
@@ -150,6 +164,8 @@ export interface AccessApi {
   audit(query: AuditQuery): Promise<AuditEntry[]>;
   auditExport(filters: AuditFilters): Promise<FileDownload>;
   me(): Promise<AccessMe>;
+  branding(): Promise<Branding>;
+  updateBranding(body: BrandingInput): Promise<Branding>;
   savePreferences(theme: ThemeMode): Promise<AccessMe>;
   listUsers(status: UserFilter, search: string): Promise<User[]>;
   seatSummary(): Promise<SeatSummary>;
@@ -182,6 +198,8 @@ export function createAccessApi(gatewayUrl: string, getToken: TokenSource): Acce
 
   return {
     me: () => request('/me'),
+    branding: () => request('/branding'),
+    updateBranding: (body) => send('PUT', '/branding', body),
     audit: (q) => request(`/audit${auditQuery(q)}`),
     auditExport: (f) => download(`/audit/export.csv${auditQuery(f)}`, `audit-log-${new Date().toISOString().slice(0, 10)}.csv`),
     savePreferences: (theme) => send('PUT', '/me/preferences', { theme }),

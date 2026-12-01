@@ -10,11 +10,12 @@ import { createAccessApi, type AcceptedInvitation, type AccessApi } from './api/
 import { createAssetApis, type AssetApis } from './api/assets';
 import { ApiProvider, AssetApisProvider } from './api/context';
 import { createDemoAccessApi } from './api/demo';
+import { createDemoBranding } from './api/demoBranding';
 import { createDemoAssetApis } from './api/demoAssets';
 import { SettingsLayout } from './components/SettingsLayout';
 import { Shell } from './components/Shell';
 import { forgetJoinToken, JOIN_PATH, takeJoinToken } from './join';
-import { MeProvider } from './me';
+import { MeProvider, effectiveTheme } from './me';
 import { inSupportMode, leaveSupport } from './support';
 import { AssetDetailPage } from './pages/AssetDetailPage';
 import { AssetFormPage } from './pages/AssetFormPage';
@@ -25,6 +26,7 @@ import { PartDetailPage, PartsPage } from './pages/inventory/PartsPage';
 import { PurchaseDetailPage, PurchasesPage } from './pages/inventory/PurchasesPage';
 import { StockPage, StoresPage } from './pages/inventory/StoresPage';
 import { AuditLogPage } from './pages/AuditLogPage';
+import { CompanyProfilePage } from './pages/CompanyProfilePage';
 import { ImportPage } from './pages/ImportPage';
 import { IntegrationsPage, WebhookDeliveriesPage } from './pages/IntegrationsPage';
 import { ReportsPage } from './pages/reports/ReportsPage';
@@ -104,8 +106,9 @@ function JoinRoute() {
 
 /** `npm run dev:client:demo`: no sign-in, in-memory data. */
 export function DemoApp() {
-  const [api] = useState(() => createDemoAccessApi());
-  const [assetApis] = useState(() => createDemoAssetApis());
+  const [branding] = useState(() => createDemoBranding());
+  const [api] = useState(() => createDemoAccessApi({ branding }));
+  const [assetApis] = useState(() => createDemoAssetApis({ branding }));
   if (isJoin()) {
     const token = takeJoinToken();
     return (
@@ -119,9 +122,9 @@ export function DemoApp() {
 
 export function Workspace({ api, assetApis, onSignOut }: { api: AccessApi; assetApis: AssetApis; onSignOut: () => void }) {
   const { setMode } = useTheme();
-  // The theme saved on the person's profile wins over this browser's, so it follows them between devices.
+  // The theme saved on the person's profile wins over this browser's, so it follows them between devices; "system" takes the company's default.
   const [me, reload] = useLoad(() => api.me().then((m) => {
-    setMode(m.theme);
+    setMode(effectiveTheme(m));
     return m;
   }), [api]);
 
@@ -143,11 +146,12 @@ export function Workspace({ api, assetApis, onSignOut }: { api: AccessApi; asset
   return (
     <ApiProvider api={api}>
       <AssetApisProvider apis={assetApis}>
-      <MeProvider me={me.data}>
+      <MeProvider me={me.data} refresh={reload}>
         <BrowserRouter>
           <Shell onSignOut={onSignOut}>
             <Routes>
               <Route path="/settings" element={<SettingsLayout />}>
+                <Route path="company" element={<CompanyProfilePage />} />
                 <Route path="users" element={<UsersPage />} />
                 <Route path="roles" element={<RolesPage />} />
                 <Route path="sites" element={<SitesPage />} />
