@@ -67,13 +67,21 @@ describe('Clients page', () => {
     expect(await screen.findByText('Gulf Facilities Co. is suspended.')).toBeInTheDocument();
   });
 
-  it('shows disabled sections as coming soon instead of dead links', async () => {
+  it('links every section, and shows each role only what it can use', async () => {
     renderConsole();
     await screen.findByText('Gulf Facilities Co.');
     const nav = screen.getByRole('navigation', { name: 'Platform admin' });
-    const billing = within(nav).getByText('Billing').closest('.nav')!;
-    expect(billing).toHaveAttribute('aria-disabled', 'true');
-    expect(billing).toHaveTextContent('Billing arrives in a later release.');
+    for (const [label, href] of [['Billing', '/billing'], ['Health & jobs', '/health'], ['Announcements', '/announcements']]) {
+      expect(within(nav).getByRole('link', { name: label })).toHaveAttribute('href', href);
+    }
+    expect(within(nav).queryByText('Soon')).not.toBeInTheDocument();
+  });
+
+  it('hides Billing from Support and Health from Billing', async () => {
+    renderConsole(fakeApi({ me: vi.fn().mockResolvedValue(SUPPORT) }));
+    const nav = await screen.findByRole('navigation', { name: 'Platform admin' });
+    expect(within(nav).queryByText('Billing')).not.toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Health & jobs' })).toBeInTheDocument();
   });
 });
 

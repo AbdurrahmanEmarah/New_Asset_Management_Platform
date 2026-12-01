@@ -11,6 +11,9 @@ import { createSupportApi, type SupportApi } from './api/support';
 import { createTenancyApi, type TenancyApi } from './api/tenancy';
 import { Layout } from './components/Layout';
 import { MeProvider } from './me';
+import { AnnouncementsPage } from './pages/AnnouncementsPage';
+import { BillingPage } from './pages/BillingPage';
+import { DeadLettersPage, HealthPage } from './pages/HealthPage';
 import { AuditPage } from './pages/AuditPage';
 import { ClientsPage } from './pages/ClientsPage';
 import { PlansPage } from './pages/PlansPage';
@@ -69,6 +72,10 @@ export function Console({ api, support, catalog, onSignOut }: { api: TenancyApi;
               <Route path="/support" element={<SupportPage />} />
               <Route path="/templates" element={<TemplatesPage />} />
               <Route path="/audit" element={<AuditPage />} />
+              <Route path="/health" element={<HealthPage />} />
+              <Route path="/health/:service" element={<DeadLettersPage />} />
+              <Route path="/announcements" element={<AnnouncementsPage />} />
+              <Route path="/billing" element={<BillingPage />} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Layout>
