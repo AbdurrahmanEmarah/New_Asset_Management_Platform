@@ -18,6 +18,7 @@ export function CompanyProfilePage() {
   const reason = readOnlyReason(me) ?? (me.isOwner ? null : OWNER_ONLY_PROFILE);
   const [branding, reload] = useLoad(() => api.branding(), [api]);
   const b = branding.data;
+  const [saved, setSaved] = useState<string | null>(null);
 
   return (
     <div className="page">
@@ -28,13 +29,14 @@ export function CompanyProfilePage() {
           <p className="muted" style={{ margin: '4px 0 0' }}>How your company appears to everyone in your workspace.</p>
         </div>
       </div>
+      {saved ? <Notice kind="ok" action={<Button size="sm" onClick={() => setSaved(null)}>Dismiss</Button>}>{saved}</Notice> : null}
       {reason ? <Notice kind="info">{reason} You can see the profile, but not change it.</Notice> : null}
       {branding.status === 'error' && !b ? <Notice kind="error" action={<Button size="sm" onClick={reload}>Try again</Button>}>The company profile didn't load: {branding.error.message}</Notice> : null}
       {!b && branding.status === 'loading' ? <p className="muted" role="status">Loading the company profile…</p> : null}
       {b ? (
         <>
           <DetailsCard key={`${b.customDisplayName}|${b.defaultTheme}`} registeredName={me.company.name} customName={b.customDisplayName} defaultTheme={b.defaultTheme} reason={reason}
-            onSaved={() => { reload(); refreshMe(); }} />
+            onSaved={() => { setSaved('The company profile is saved.'); reload(); refreshMe(); }} />
           <LogoCard hasLogo={Boolean(b.logoUrl)} revision={b.logoRevision} reason={reason} onChanged={() => { reload(); refreshMe(); }} />
         </>
       ) : null}
@@ -61,7 +63,6 @@ function DetailsCard({ registeredName, customName, defaultTheme, reason, onSaved
     setErrors({});
     try {
       await api.updateBranding({ displayName: name.trim() || null, defaultTheme: theme });
-      setMessage({ kind: 'ok', text: 'The company profile is saved.' });
       onSaved();
     } catch (err) {
       if (err instanceof ApiError && Object.keys(err.fieldErrors).length) setErrors({ displayName: err.field('displayName'), defaultTheme: err.field('defaultTheme') });
@@ -76,7 +77,7 @@ function DetailsCard({ registeredName, customName, defaultTheme, reason, onSaved
       <div className="toolbar"><h2 id="profile-details" className="card-title">Name and theme</h2></div>
       <form onSubmit={submit} noValidate className="stack-form">
         {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
-        <Field label="Display name" error={errors.displayName} hint={`Shown in the top bar. Leave empty to use your registered name, ${registeredName}.`}>
+        <Field label="Display name" error={errors.displayName} hint={`Shown in the top bar. Leave empty to use your registered name, ${registeredName}${registeredName.endsWith('.') ? '' : '.'}`}>
           <input className="input" value={name} placeholder={registeredName} disabled={Boolean(reason)} onChange={(e) => { setName(e.target.value); setErrors({}); }} />
         </Field>
         <Field label="Default theme" error={errors.defaultTheme} hint={'For people whose own appearance is set to "System". Anyone can still choose their own.'}>
