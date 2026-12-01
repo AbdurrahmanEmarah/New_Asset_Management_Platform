@@ -1,10 +1,28 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import type { AccessMe } from './api/access';
+import type { ThemeMode } from '../../../shared/theme/theme';
 
 const MeContext = createContext<AccessMe | null>(null);
+const RefreshContext = createContext<() => void>(() => {});
 
-export function MeProvider({ me, children }: { me: AccessMe; children: ReactNode }) {
-  return <MeContext.Provider value={me}>{children}</MeContext.Provider>;
+export function MeProvider({ me, refresh, children }: { me: AccessMe; refresh?: () => void; children: ReactNode }) {
+  return (
+    <MeContext.Provider value={me}>
+      <RefreshContext.Provider value={refresh ?? noop}>{children}</RefreshContext.Provider>
+    </MeContext.Provider>
+  );
+}
+
+function noop() {}
+
+/** Loads /me again, e.g. after the company profile changed, so the top bar shows the new name and logo. */
+export function useRefreshMe(): () => void {
+  return useContext(RefreshContext);
+}
+
+/** The theme to use: the person's own, or the company's default when theirs is "system". */
+export function effectiveTheme(me: Pick<AccessMe, 'theme' | 'branding'>): ThemeMode {
+  return me.theme === 'system' && me.branding ? me.branding.defaultTheme : me.theme;
 }
 
 export function useMe(): AccessMe {

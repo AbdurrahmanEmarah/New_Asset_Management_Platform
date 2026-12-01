@@ -8,7 +8,7 @@ export const SETTINGS_NAV: { heading: string; items: SideItem[] }[] = [
   {
     heading: 'Organisation',
     items: [
-      { label: 'Company profile', comingIn: 'Company profile and branding arrive in a later release.' },
+      { label: 'Company profile', to: '/settings/company' },
       { label: 'Users', to: '/settings/users' },
       { label: 'Roles & permissions', to: '/settings/roles' },
       { label: 'Sites', to: '/settings/sites' },

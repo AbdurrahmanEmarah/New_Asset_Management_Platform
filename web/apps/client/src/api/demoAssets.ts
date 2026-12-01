@@ -10,8 +10,10 @@ import type {
 } from './assets';
 import { UPLOAD_MAX_BYTES, UPLOAD_TYPES } from './assets';
 import { createDemoInventoryApi, workOrderInfo } from './demoInventory';
+import { createDemoBranding, demoLogoApi, type DemoBranding } from './demoBranding';
 import { createDemoImportsApi } from './demoImports';
 import { createDemoIntegrationApi } from './demoIntegration';
+import { createDemoAnnouncementsApi } from './demoAnnouncements';
 import { createDemoNotificationsApi } from './demoNotifications';
 import { createDemoReportsApi } from './demoReports';
 import { createDemoSearchApi } from './demoSearch';
@@ -88,6 +90,8 @@ export interface DemoAssetOptions {
   maxAssets?: number | null;
   storageLimitBytes?: number;
   now?: () => Date;
+  /** Shared with the Access fake (company profile). */
+  branding?: DemoBranding;
 }
 
 export function createDemoAssetApis(options: DemoAssetOptions = {}): AssetApis {
@@ -221,6 +225,7 @@ export function createDemoAssetApis(options: DemoAssetOptions = {}): AssetApis {
     search: createDemoSearchApi(),
     reports: createDemoReportsApi(),
     imports: createDemoImportsApi({ now: options.now }),
+    announcements: createDemoAnnouncementsApi(),
     integration: createDemoIntegrationApi({ now: options.now }),
     inventory: createDemoInventoryApi({ now: options.now, workOrder: workOrderInfo(workorders) }),
     catalog: {
@@ -360,6 +365,7 @@ export function createDemoAssetApis(options: DemoAssetOptions = {}): AssetApis {
       },
     },
     documents: {
+      ...demoLogoApi(options.branding ?? createDemoBranding(), now),
       list: async (assetId) => clone(docs.filter((d) => d.assetId === assetId)),
       upload: async (assetId, file) => {
         findAsset(assetId);

@@ -292,3 +292,10 @@ table.data .num { text-align: right; white-space: nowrap; }
 }
 .event-group + .event-group { border-top: 1px solid var(--line-soft); padding-top: 4px; }
 .event-row { padding-left: 26px !important; }
+
+/* Branding and announcements */
+.topbar-logo { height: 28px; width: auto; max-width: 120px; object-fit: contain; border-radius: 4px; }
+.announcements { display: flex; flex-direction: column; gap: 8px; padding: 12px 24px 0; }
+@media (max-width: 720px) { .announcements { padding: 12px 16px 0; } }
+.logo-preview { display: flex; align-items: center; justify-content: center; width: 160px; height: 80px; border: 1px dashed var(--line); border-radius: var(--radius); background: var(--sunken); }
+.logo-preview img { max-width: 140px; max-height: 64px; object-fit: contain; }

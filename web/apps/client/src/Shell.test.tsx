@@ -23,7 +23,8 @@ describe('Client shell', () => {
     }
     expect(within(main).queryByText('Soon')).not.toBeInTheDocument();
     const settings = screen.getByRole('navigation', { name: 'Settings' });
-    expect(within(settings).getByText('Company profile').closest('.sidelink')).toHaveAttribute('aria-disabled', 'true');
+    expect(within(settings).getByText('Modules').closest('.sidelink')).toHaveAttribute('aria-disabled', 'true');
+    expect(within(settings).getByRole('link', { name: 'Company profile' })).toHaveAttribute('href', '/settings/company');
     expect(within(settings).getByRole('link', { name: 'Roles & permissions' })).toBeInTheDocument();
     expect(within(settings).getByRole('link', { name: 'Sites' })).toBeInTheDocument();
     expect(within(settings).getByRole('link', { name: 'Support access' })).toBeInTheDocument();

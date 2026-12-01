@@ -8,6 +8,7 @@ import { createHttp, type TokenSource } from '../../../../shared/api/http';
 import type { FieldDefinition, FieldInput, StatusDefinition, StatusInput, StatusMeaning, Template } from '../../../../shared/catalog/types';
 import type { UsageState } from '../../../../shared/ui';
 import { createInventoryApi, type InventoryApi } from './inventory';
+import { createAnnouncementsApi, type AnnouncementsApi } from './announcements';
 import { createImportsApi, type ImportsApi } from './imports';
 import { createIntegrationApi, type IntegrationApi } from './integration';
 import { createReportsApi, type ReportsApi } from './reports';
@@ -186,9 +187,17 @@ export interface DocumentsApi {
   /** A short-lived (5 minute) download link. */
   link(id: string): Promise<{ url: string; expiresAt: string }>;
   usage(): Promise<StorageUsage>;
+  /** The company logo: a short-lived signed link. 404 when there's none. */
+  logo(): Promise<Logo>;
+  uploadLogo(file: File): Promise<Logo>;
+  removeLogo(): Promise<void>;
 }
 
-export interface AssetApis { catalog: CatalogApi; assets: AssetsApi; documents: DocumentsApi; workorders: WorkOrdersApi; notifications: NotificationsApi; inventory: InventoryApi; search: SearchApi; reports: ReportsApi; imports: ImportsApi; integration: IntegrationApi }
+export interface Logo { url: string; expiresAt: string; contentType: string; sizeBytes: number; revision: number; uploadedAt: string; uploadedByName: string }
+export const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+export const LOGO_MAX_BYTES = 1024 * 1024;
+
+export interface AssetApis { catalog: CatalogApi; assets: AssetsApi; documents: DocumentsApi; workorders: WorkOrdersApi; notifications: NotificationsApi; inventory: InventoryApi; search: SearchApi; reports: ReportsApi; imports: ImportsApi; integration: IntegrationApi; announcements: AnnouncementsApi }
 
 export function createAssetApis(gatewayUrl: string, getToken: TokenSource): AssetApis {
   const base = gatewayUrl.replace(/\/$/, '');
@@ -238,6 +247,7 @@ export function createAssetApis(gatewayUrl: string, getToken: TokenSource): Asse
     search: createSearchApi(gatewayUrl, getToken),
     reports: createReportsApi(gatewayUrl, getToken),
     imports: createImportsApi(gatewayUrl, getToken),
+    announcements: createAnnouncementsApi(gatewayUrl, getToken),
     integration: createIntegrationApi(gatewayUrl, getToken),
     documents: {
       list: (assetId) => doc(`/assets/${assetId}/documents`),
@@ -249,6 +259,13 @@ export function createAssetApis(gatewayUrl: string, getToken: TokenSource): Asse
       remove: (id) => doc(`/documents/${id}`, { method: 'DELETE' }),
       link: (id) => doc(`/documents/${id}/link`),
       usage: () => doc('/usage'),
+      logo: () => doc('/branding/logo'),
+      uploadLogo: (file) => {
+        const form = new FormData();
+        form.append('file', file);
+        return doc('/branding/logo', { method: 'PUT', body: form });
+      },
+      removeLogo: () => doc('/branding/logo', { method: 'DELETE' }),
     },
   };
 }
