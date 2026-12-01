@@ -329,7 +329,7 @@ describe('Parts on a work order', () => {
     renderWorkspace('/work-orders/wo5');
     const card = await screen.findByRole('region', { name: 'Parts' });
     await waitFor(() => expect(within(card).getByRole('button', { name: /Plan a part/ })).toHaveAttribute('aria-disabled', 'true'));
-    expect(within(card).getByText('WO-000005 is finished, so parts can\'t be planned on it.')).toBeInTheDocument();
+    expect(within(card).getByRole('button', { name: /Plan a part/ })).toHaveAccessibleDescription('WO-000005 is finished, so parts can\'t be planned on it.');
   });
 });
 
