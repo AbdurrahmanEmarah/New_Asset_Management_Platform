@@ -37,7 +37,7 @@ public sealed class AuditExplorerTests(AccessApi api)
         Assert.DoesNotContain("asset.updated", await Actions($"from={today.AddDays(-7):yyyy-MM-dd}&to={today:yyyy-MM-dd}"));
         Assert.Equal(["asset.updated"], await Actions($"action=asset.&to={today.AddDays(-30):yyyy-MM-dd}"));
         Assert.Equal("The end date must be on or after the start date.", (await FieldErrors(await owner.GetAsync($"/audit?from={today:yyyy-MM-dd}&to={today.AddDays(-1):yyyy-MM-dd}", Ct)))["to"][0]);
-        Assert.Equal("Use user, support, platform or system.", (await FieldErrors(await owner.GetAsync("/audit?actorKind=robot", Ct)))["actorKind"][0]);
+        Assert.Equal("Use user, support, platform, system or api_key.", (await FieldErrors(await owner.GetAsync("/audit?actorKind=robot", Ct)))["actorKind"][0]);
 
         var csv = await owner.GetAsync("/audit/export.csv?action=asset.created", Ct);
         Assert.Equal("text/csv", csv.Content.Headers.ContentType!.MediaType);

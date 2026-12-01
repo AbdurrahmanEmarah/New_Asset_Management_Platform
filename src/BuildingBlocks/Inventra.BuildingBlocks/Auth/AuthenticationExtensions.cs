@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
@@ -31,6 +32,11 @@ public static class AuthenticationExtensions
             .AddPolicyScheme(AuthSchemes.Bearer, "Platform or tenant token", o =>
                 o.ForwardDefaultSelector = ctx => SelectScheme(ctx, options));
 
+        auth.AddScheme<AuthenticationSchemeOptions, ApiKeyHandler>(AuthSchemes.ApiKey, null);
+        builder.Services.AddMemoryCache();
+        builder.Services.AddHttpClient<IApiKeyResolver, IntegrationApiKeyResolver>(c =>
+            c.BaseAddress = new Uri(builder.Configuration["Services:Integration:Url"] ?? "https+http://integration"));
+
         if (options.Platform.IsConfigured)
         {
             auth.AddJwtBearer(AuthSchemes.Platform, o => Configure(o, options.Platform, InventraClaims.PlatformRealm));
@@ -62,6 +68,7 @@ public static class AuthenticationExtensions
 
     internal static string SelectScheme(HttpContext context, InventraAuthOptions options)
     {
+        if (context.Request.Headers.Authorization.ToString().StartsWith(ApiKeyHandler.Prefix, StringComparison.OrdinalIgnoreCase)) return AuthSchemes.ApiKey;
         if (!options.Tenant.IsConfigured) return AuthSchemes.Platform;
         if (!options.Platform.IsConfigured) return AuthSchemes.Tenant;
 

@@ -5,6 +5,8 @@ import { createDemoAccessApi, type DemoOptions } from './api/demo';
 import type { AssetApis } from './api/assets';
 import { createDemoAssetApis, type DemoAssetOptions } from './api/demoAssets';
 import { createDemoInventoryApi, workOrderInfo } from './api/demoInventory';
+import { createDemoImportsApi } from './api/demoImports';
+import { createDemoIntegrationApi } from './api/demoIntegration';
 import { createDemoNotificationsApi } from './api/demoNotifications';
 import { createDemoReportsApi } from './api/demoReports';
 import { createDemoSearchApi } from './api/demoSearch';
@@ -22,12 +24,12 @@ function spyAll<T extends object>(target: T): T {
 
 export interface WorkspaceOptions extends DemoOptions {
   api?: Partial<AccessApi>;
-  assets?: DemoAssetOptions & { catalog?: Partial<AssetApis['catalog']>; assets?: Partial<AssetApis['assets']>; documents?: Partial<AssetApis['documents']>; workorders?: Partial<AssetApis['workorders']>; work?: DemoWorkOptions; notifications?: Partial<AssetApis['notifications']>; noNotifications?: boolean; inventory?: Partial<AssetApis['inventory']>; search?: Partial<AssetApis['search']>; indexing?: boolean; reports?: Partial<AssetApis['reports']> };
+  assets?: DemoAssetOptions & { catalog?: Partial<AssetApis['catalog']>; assets?: Partial<AssetApis['assets']>; documents?: Partial<AssetApis['documents']>; workorders?: Partial<AssetApis['workorders']>; work?: DemoWorkOptions; notifications?: Partial<AssetApis['notifications']>; noNotifications?: boolean; inventory?: Partial<AssetApis['inventory']>; search?: Partial<AssetApis['search']>; indexing?: boolean; reports?: Partial<AssetApis['reports']>; imports?: Partial<AssetApis['imports']>; integration?: Partial<AssetApis['integration']> };
 }
 
 export function renderWorkspace(path: string, options: WorkspaceOptions = {}) {
   const { api: overrides, assets: assetOptions = {}, ...demo } = options;
-  const { catalog: catalogOverrides, assets: assetsOverrides, documents: documentsOverrides, workorders: workOverrides, work, notifications: notificationOverrides, noNotifications, inventory: inventoryOverrides, search: searchOverrides, indexing, reports: reportsOverrides, ...assetDemo } = assetOptions;
+  const { catalog: catalogOverrides, assets: assetsOverrides, documents: documentsOverrides, workorders: workOverrides, work, notifications: notificationOverrides, noNotifications, inventory: inventoryOverrides, search: searchOverrides, indexing, reports: reportsOverrides, imports: importOverrides, integration: integrationOverrides, ...assetDemo } = assetOptions;
   const demoAssets = createDemoAssetApis({ now: () => new Date('2026-11-24T12:00:00Z'), ...assetDemo });
   const workorders = spyAll({ ...createDemoWorkOrdersApi({ now: () => new Date('2026-11-29T12:00:00Z'), ...work }), ...workOverrides });
   const assetApis: AssetApis = {
@@ -38,6 +40,8 @@ export function renderWorkspace(path: string, options: WorkspaceOptions = {}) {
     workorders,
     search: spyAll({ ...createDemoSearchApi({ indexing }), ...searchOverrides }),
     reports: spyAll({ ...createDemoReportsApi(), ...reportsOverrides }),
+    imports: spyAll({ ...createDemoImportsApi({ now: () => new Date('2026-12-01T09:00:00Z') }), ...importOverrides }),
+    integration: spyAll({ ...createDemoIntegrationApi({ now: () => new Date('2026-12-01T09:00:00Z') }), ...integrationOverrides }),
     inventory: spyAll({ ...createDemoInventoryApi({ now: () => new Date('2026-11-29T12:00:00Z'), workOrder: workOrderInfo(workorders) }), ...inventoryOverrides }),
   };
   const base = createDemoAccessApi({ now: () => new Date('2026-11-24T12:00:00Z'), ...demo });

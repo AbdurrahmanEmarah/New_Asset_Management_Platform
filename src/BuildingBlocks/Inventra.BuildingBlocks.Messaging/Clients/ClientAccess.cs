@@ -89,6 +89,8 @@ internal sealed class AccessCallerDirectory(HttpClient http, IMemoryCache cache,
 
     public async Task<CallerLookup> LookupAsync(HttpContext context, CancellationToken ct)
     {
+        // An API key carries its own client, scopes and sites (checked by Integration when signing in).
+        if (Inventra.BuildingBlocks.Auth.ApiKeyClaims.Of(context.User) is { } apiKey) return new CallerLookup(ApiKeyCaller.For(apiKey), 200, null);
         var token = context.Request.Headers.Authorization.ToString();
         var pass = context.Request.Headers[SupportPassHeader].ToString();
         var key = "caller:" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token + "\n" + pass)));
@@ -136,6 +138,14 @@ internal sealed class AccessCallerDirectory(HttpClient http, IMemoryCache cache,
             return null;
         }
     }
+}
+
+/// <summary>The caller an API key acts as: its scopes are its permissions, its sites its scope. Never an owner or a support pass.</summary>
+public static class ApiKeyCaller
+{
+    public static CallerInfo For(Inventra.BuildingBlocks.Auth.ApiKeyInfo key) =>
+        new(key.ClientId, "", $"apikey:{key.KeyId}", $"API key {key.Name}", "api_key", null, false, key.Scopes,
+            [new CallerGrant(key.Scopes, key.SiteIds)], null, false);
 }
 
 /// <summary>The client-service chassis: who is acting, for which client, with which permissions.</summary>

@@ -106,6 +106,8 @@ internal static class TenantGate
 
     private static async Task<IResult?> AdmitAsync(HttpContext http)
     {
+        if (Inventra.BuildingBlocks.Auth.ApiKeyClaims.Of(http.User) is not null)
+            return Problems.Forbidden("API keys can't manage users, roles, sites or the audit log. Sign in to the web app as an Admin to do this.");
         var services = http.RequestServices;
         var user = services.GetRequiredService<ICurrentUser>();
         var db = services.GetRequiredService<AccessDbContext>();

@@ -17,3 +17,7 @@ public sealed record InventorySitesRequested(Guid ClientId, DateTimeOffset Reque
 /// <summary>A part was added or changed in the catalogue (Search indexes it).</summary>
 public sealed record PartChanged(
     Guid ClientId, Guid PartId, string Number, string Name, string Category, string Unit, bool Active, DateTimeOffset OccurredAt);
+
+/// <summary>A purchase request was drafted, submitted, approved, rejected or received (Status, lower case). For webhooks.</summary>
+public sealed record PurchaseRequestChanged(
+    Guid ClientId, Guid PurchaseRequestId, string Number, Guid StoreId, string Status, decimal Total, string ByName, DateTimeOffset OccurredAt);

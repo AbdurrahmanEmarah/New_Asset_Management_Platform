@@ -25,6 +25,8 @@ import { PartDetailPage, PartsPage } from './pages/inventory/PartsPage';
 import { PurchaseDetailPage, PurchasesPage } from './pages/inventory/PurchasesPage';
 import { StockPage, StoresPage } from './pages/inventory/StoresPage';
 import { AuditLogPage } from './pages/AuditLogPage';
+import { ImportPage } from './pages/ImportPage';
+import { IntegrationsPage, WebhookDeliveriesPage } from './pages/IntegrationsPage';
 import { ReportsPage } from './pages/reports/ReportsPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { JoinPage } from './pages/JoinPage';
@@ -153,6 +155,8 @@ export function Workspace({ api, assetApis, onSignOut }: { api: AccessApi; asset
                 <Route path="asset-types" element={<AssetTypesPage />} />
                 <Route path="maintenance" element={<SchedulesPage />} />
                 <Route path="audit" element={<AuditLogPage />} />
+                <Route path="integrations" element={<IntegrationsPage />} />
+                <Route path="integrations/webhooks/:id" element={<WebhookDeliveriesPage />} />
                 <Route index element={<Navigate to="users" replace />} />
               </Route>
               <Route path="/inventory" element={<InventoryLayout />}>
@@ -171,6 +175,7 @@ export function Workspace({ api, assetApis, onSignOut }: { api: AccessApi; asset
               <Route path="/work-orders/:id" element={<WorkOrderDetailPage />} />
               <Route path="/assets" element={<RegisterPage />} />
               <Route path="/assets/new" element={<AssetFormPage />} />
+              <Route path="/assets/import" element={<ImportPage />} />
               <Route path="/assets/:id" element={<AssetDetailPage />} />
               <Route path="/assets/:id/edit" element={<AssetFormPage />} />
               

@@ -268,3 +268,27 @@ table.data .num { text-align: right; white-space: nowrap; }
 .chart-block h3 { margin: 0; font-size: 14px; }
 .tab:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .download-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* Asset import */
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; color: var(--muted); }
+.steps li { display: flex; align-items: center; gap: 8px; }
+.step-num { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; align-items: center; justify-content: center; border: 1px solid var(--line); font-size: 12px; }
+.step-on { color: var(--text); font-weight: 700; }
+.step-on .step-num { background: var(--action); color: var(--on-action); border-color: var(--action); }
+.step-done .step-num { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); }
+.import-table td { vertical-align: top; }
+.row-invalid td:first-child { box-shadow: inset 3px 0 0 var(--fault); }
+.cell-invalid { background: var(--fault-bg); }
+.cell-error { color: var(--fault); font-size: 12.5px; margin-top: 2px; max-width: 280px; }
+.col-unknown { color: var(--muted); text-decoration: line-through; }
+
+/* Integrations */
+.howto { border-top: 1px solid var(--line-soft); padding: 12px 16px; font-size: 14px; }
+.howto summary { cursor: pointer; font-weight: 600; }
+.howto p { margin: 8px 0; }
+.code {
+  margin: 8px 0; padding: 12px; border-radius: var(--radius); background: var(--sunken); border: 1px solid var(--line-soft);
+  font-family: var(--font-mono); font-size: 12.5px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 360px; overflow: auto;
+}
+.event-group + .event-group { border-top: 1px solid var(--line-soft); padding-top: 4px; }
+.event-row { padding-left: 26px !important; }

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Wolverine;
 using Xunit;
@@ -37,6 +38,9 @@ public abstract class ServiceApi<TProgram> : IAsyncLifetime where TProgram : cla
     protected virtual Type[] ObservedHandlers => [];
 
     public PublishedEvents Events { get; } = new();
+
+    /// <summary>API keys the service accepts ("Authorization: ApiKey …"), standing in for Integration.</summary>
+    public FakeApiKeys ApiKeys { get; } = new();
     public CapturedLogs Logs { get; } = new();
     public string ConnectionString => _db!.ConnectionString;
     public IServiceProvider Services => _factory!.Services;
@@ -54,6 +58,8 @@ public abstract class ServiceApi<TProgram> : IAsyncLifetime where TProgram : cla
             b.ConfigureTestServices(s =>
             {
                 s.AddTestAuthentication().AddTestMessaging().AddTestCallers();
+                s.RemoveAll<Inventra.BuildingBlocks.Auth.IApiKeyResolver>();
+                s.AddSingleton<Inventra.BuildingBlocks.Auth.IApiKeyResolver>(ApiKeys);
                 s.AddSingleton(Events);
                 s.ConfigureWolverine(o =>
                 {
@@ -67,6 +73,9 @@ public abstract class ServiceApi<TProgram> : IAsyncLifetime where TProgram : cla
     }
 
     public HttpClient Client(TestUser? user) => _factory!.CreateClient().As(user);
+
+    /// <summary>A client that signs with an API key (see <see cref="ApiKeys"/>).</summary>
+    public HttpClient KeyClient(string key) => _factory!.CreateClient().WithApiKey(key);
 
     /// <summary>Platform staff acting under a test support pass for this client ("read" or "change").</summary>
     public HttpClient Support(Guid clientId, string access = "read")

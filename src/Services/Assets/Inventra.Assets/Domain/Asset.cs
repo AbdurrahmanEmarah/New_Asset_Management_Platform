@@ -98,8 +98,9 @@ public sealed class Asset
     }
 
     /// <summary>What Work Orders (and later other services) keep a copy of.</summary>
-    public Contracts.Assets.AssetChanged Changed(string typeName) =>
-        new(TenantId, Id, Tag, Name, TypeId, SiteId, RetiredAt is not null, UpdatedAt, typeName, Location, ValuesText());
+    /// <summary>The news for other services. Change: created, updated, moved, retired, or empty for a resend.</summary>
+    public Contracts.Assets.AssetChanged Changed(string typeName, string change = "") =>
+        new(TenantId, Id, Tag, Name, TypeId, SiteId, RetiredAt is not null, UpdatedAt, typeName, Location, ValuesText(), change);
 
     /// <summary>The field values as plain text, for search: strings, numbers and choices, space-separated.</summary>
     public string ValuesText()

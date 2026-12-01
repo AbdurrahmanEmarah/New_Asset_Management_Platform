@@ -10,6 +10,8 @@ import type {
 } from './assets';
 import { UPLOAD_MAX_BYTES, UPLOAD_TYPES } from './assets';
 import { createDemoInventoryApi, workOrderInfo } from './demoInventory';
+import { createDemoImportsApi } from './demoImports';
+import { createDemoIntegrationApi } from './demoIntegration';
 import { createDemoNotificationsApi } from './demoNotifications';
 import { createDemoReportsApi } from './demoReports';
 import { createDemoSearchApi } from './demoSearch';
@@ -218,6 +220,8 @@ export function createDemoAssetApis(options: DemoAssetOptions = {}): AssetApis {
     notifications: createDemoNotificationsApi(),
     search: createDemoSearchApi(),
     reports: createDemoReportsApi(),
+    imports: createDemoImportsApi({ now: options.now }),
+    integration: createDemoIntegrationApi({ now: options.now }),
     inventory: createDemoInventoryApi({ now: options.now, workOrder: workOrderInfo(workorders) }),
     catalog: {
       types: async (includeArchived) => clone(types.filter((t) => includeArchived || !t.isArchived)),

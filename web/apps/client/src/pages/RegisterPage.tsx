@@ -96,6 +96,8 @@ export function RegisterPage() {
         ) : null}
         <DownloadButtons what="the register with these filters" label="Export" disabledReason={readReason(me, PERMISSIONS.viewReports, 'export the register')}
           run={(f) => reports.assetsFile({ typeId: query.typeId, siteId: query.siteId, status: query.status, search: debounced, includeRetired: query.includeRetired }, f)} />
+        <Button disabledReason={readOnlyReason(me) ?? (canAdd ? null : 'You need the assets.write permission at one or more sites to import assets. Ask an Admin.')}
+          onClick={() => navigate(`/assets/import${query.typeId ? `?type=${query.typeId}` : ''}`)}>Import</Button>
         <Button variant="primary" disabledReason={newReason} onClick={() => navigate(`/assets/new${query.typeId ? `?type=${query.typeId}` : ''}`)}>
           <PlusIcon /> New asset
         </Button>

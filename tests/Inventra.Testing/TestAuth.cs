@@ -65,6 +65,9 @@ public sealed class TestAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions>
 
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
+        // "Authorization: ApiKey …" goes through the real API key scheme (with the fake resolver).
+        if (Request.Headers.Authorization.ToString().StartsWith(ApiKeyHandler.Prefix, StringComparison.OrdinalIgnoreCase))
+            return Context.AuthenticateAsync(AuthSchemes.ApiKey);
         if (!Request.Headers.TryGetValue(TestUser.Header, out var value) || string.IsNullOrEmpty(value))
             return Task.FromResult(AuthenticateResult.NoResult());
 
@@ -81,6 +84,24 @@ public sealed class TestAuthHandler(IOptionsMonitor<AuthenticationSchemeOptions>
     }
 }
 
+/// <summary>Stands in for Integration's key check: keys the test registered, and nothing else.</summary>
+public sealed class FakeApiKeys : IApiKeyResolver
+{
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, ApiKeyInfo> _keys = new();
+
+    /// <summary>A key for this client with these scopes (and sites); returns the text to send as "ApiKey …".</summary>
+    public string Add(Guid clientId, string name, string[] scopes, Guid[]? sites = null)
+    {
+        var text = $"ik_{clientId:N}_{Guid.NewGuid():N}";
+        _keys[text] = new ApiKeyInfo(Guid.NewGuid(), clientId, name, scopes, sites ?? []);
+        return text;
+    }
+
+    public void Revoke(string text) => _keys.TryRemove(text, out _);
+
+    public Task<ApiKeyInfo?> ResolveAsync(string key, CancellationToken ct) => Task.FromResult(_keys.GetValueOrDefault(key));
+}
+
 public static class TestAuthExtensions
 {
     /// <summary>Replaces JWT validation with the X-Test-User header.</summary>
@@ -95,6 +116,14 @@ public static class TestAuthExtensions
             })
             .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(TestAuthHandler.SchemeName, _ => { });
         return services;
+    }
+
+    /// <summary>Signs requests with an API key instead of a test user.</summary>
+    public static HttpClient WithApiKey(this HttpClient client, string key)
+    {
+        client.DefaultRequestHeaders.Remove(TestUser.Header);
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("ApiKey", key);
+        return client;
     }
 
     public static HttpClient As(this HttpClient client, TestUser? user)

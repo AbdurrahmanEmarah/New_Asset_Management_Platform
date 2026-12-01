@@ -16,6 +16,9 @@
   <Folder Name="/src/Services/Assets/">
     <Project Path="src/Services/Assets/Inventra.Assets/Inventra.Assets.csproj" />
   </Folder>
+  <Folder Name="/src/Services/Integration/">
+    <Project Path="src/Services/Integration/Inventra.Integration/Inventra.Integration.csproj" />
+  </Folder>
   <Folder Name="/src/Services/Search/">
     <Project Path="src/Services/Search/Inventra.Search/Inventra.Search.csproj" />
   </Folder>
@@ -43,6 +46,7 @@
     <Project Path="tests/Inventra.Notifications.Tests/Inventra.Notifications.Tests.csproj" />
     <Project Path="tests/Inventra.Inventory.Tests/Inventra.Inventory.Tests.csproj" />
     <Project Path="tests/Inventra.Search.Tests/Inventra.Search.Tests.csproj" />
+    <Project Path="tests/Inventra.Integration.Tests/Inventra.Integration.Tests.csproj" />
     <Project Path="tests/Inventra.Documents.Tests/Inventra.Documents.Tests.csproj" />
     <Project Path="tests/Inventra.Tenancy.Tests/Inventra.Tenancy.Tests.csproj" />
     <Project Path="tests/Inventra.Testing/Inventra.Testing.csproj" />
