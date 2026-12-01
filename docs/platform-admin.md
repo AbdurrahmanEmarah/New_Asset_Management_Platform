@@ -22,6 +22,7 @@ Every platform-staff change writes a platform audit entry (`GET /audit`).
   - Every service maps `/platform/dead-letters` (list, `/count`, `POST /{id}/replay`, `DELETE /{id}`) from the messaging chassis.
   - The console uses Tenancy's `/platform/services/{service}/dead-letters…`. Tenancy forwards the caller's own token, so the service checks the role again, and Tenancy writes `dead_letter.replayed` or `dead_letter.discarded` to the platform audit.
   - The gateway refuses `/api/*/platform/dead-letters`, so no change skips the audit.
+- **Audit timing:** for another service, Tenancy writes the audit entry after that service has done the replay or discard. If that save failed, the change would stand without an entry. It's rare, and the error shows as a failed request in Tenancy's logs.
 - **Replay:** sets `replayable`. Wolverine's durability agent puts the message back on its queue within seconds. A second replay before that answers 409.
 
 ## Announcements
