@@ -32,3 +32,41 @@ The contract is [notifications](contracts/notifications.openapi.json). Through t
 
 - **In:** `WorkOrderStatusChanged` and `WorkOrderOverdue` from Work Orders, and `StockLow` from Inventory. `WorkOrderStatusChanged` gained title, siteId, requesterId, assigneeId, assigneeName, actorUserId and assigneeChanged. These are additive: older messages read them as empty.
 - **Out:** `NotificationCreated`, for push or email later. Nothing listens yet.
+
+## Push notifications to the field app (milestone 08)
+
+### Devices
+
+- **`POST /devices`** takes `{ token, platform: ios|android }`:
+  - `token` is the Expo push token (`ExponentPushToken[…]`).
+  - The field app sends it after sign-in and on every start.
+  - It's idempotent: one row per client and token.
+  - A token registered by someone else moves to the person who registers it now (someone else signed in on that phone).
+- **`DELETE /devices/{token}`** takes the URL-encoded token, at sign-out. It removes only your own phone, and answers 204 even when the phone wasn't registered.
+- **Refused (403 with a sentence):**
+  - Under a support pass, phones belong to the company's own people.
+  - With an API key, there's no person to push to.
+- **Storage:** `push_devices` is per client with row-level security.
+  - A row also holds a copy of the person's site-notice audiences (`workorders.assign` and `inventory.manage`, with their sites), refreshed at each registration.
+  - Role changes therefore reach push at the person's next app start. The in-app list is always current.
+
+### Sending
+
+- **What's pushed:** every new notification (assigned, status_changed, overdue, low_stock).
+  - A personal one goes to all of that person's phones.
+  - A site notice goes to every phone whose audience covers that site.
+  - Title and body are the notification's own. `data` is `{ link, kind, id }`, so the app can open the right screen.
+- **How:**
+  - The notifications are saved with a local `PushNotifications` command (outbox, same transaction).
+  - That command turns into `SendExpoPush` batches of up to 100 messages, each sent and retried on its own.
+  - Retries: no answer, 429 or 5xx is retried after 0.2 s, 1 s and 5 s, then after 30 s, 2 min and 10 min, then the batch goes to the dead letters, which the platform console's Health page shows.
+  - Tokens Expo answers with `DeviceNotRegistered` (app removed) are deleted. Other per-message errors are logged.
+- **Configuration:**
+
+  | Setting | Default | Meaning |
+  |---|---|---|
+  | `Push:Enabled` | `false` | Off locally, in tests' defaults and in CI, so nothing calls Expo. Turn it on in Azure. |
+  | `Push:ExpoAccessToken` | none | Only if the Expo project has enhanced push security on (sent as Bearer). Keep it in Key Vault. |
+  | `Push:ExpoUrl` | `https://exp.host/--/api/v2/push/send` | Tests point it at a fake. |
+
+- **Network:** Notifications needs outbound HTTPS to `exp.host`.

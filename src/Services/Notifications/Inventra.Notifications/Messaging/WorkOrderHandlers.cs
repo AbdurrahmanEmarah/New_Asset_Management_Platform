@@ -62,6 +62,8 @@ public static class WorkOrderNotificationHandler
             await outbox.PublishAsync(new NotificationCreated(n.TenantId, n.Id, n.UserId, n.Kind, n.Title, n.At));
         }
 
+        await outbox.PublishAsync(new PushNotifications(list[0].TenantId, list.Select(n => n.Id).ToList()));
+
         try
         {
             await outbox.SaveChangesAndFlushMessagesAsync(ct);
