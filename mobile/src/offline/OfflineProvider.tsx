@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { workOrderOf, type Change } from '@/api/types';
+import { cleanOrphanPhotos, devicePhotoFiles, type PhotoFiles } from '@/assets/photoFiles';
 import { OfflineQueue, type QueueState, type Sender } from './queue';
 
 /** How often waiting changes are retried while there are any. */
@@ -27,10 +28,12 @@ export function OfflineProvider({
   children,
   queue = defaultQueue,
   send = defaultSend,
+  photoFiles = devicePhotoFiles,
 }: {
   children: ReactNode;
   queue?: OfflineQueue;
   send?: Sender;
+  photoFiles?: PhotoFiles;
 }) {
   const state = useSyncExternalStore(queue.subscribe, queue.getState, queue.getState);
 
@@ -41,6 +44,17 @@ export function OfflineProvider({
   useEffect(() => {
     void queue.load().then(() => queue.flush(send));
   }, [queue, send]);
+
+  // Once at start: remove kept photos that no saved change refers to any more (older than 7 days).
+  useEffect(() => {
+    void queue.load().then(() => {
+      const s = queue.getState();
+      const referenced = new Set(
+        [...s.pending.map((p) => p.change), ...s.conflicts.map((c) => c.change)].flatMap((c) => (c.kind === 'asset.photo' ? [c.uri] : [])),
+      );
+      cleanOrphanPhotos(referenced, Date.now(), photoFiles);
+    });
+  }, [queue, photoFiles]);
 
   const waiting = state.pending.length > 0;
   useEffect(() => {

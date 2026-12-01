@@ -4,6 +4,8 @@ The technicians' app: my jobs, job checklist and readings, complete a job, and s
 
 Signed in, the app uses the real Access, Assets, Documents and Work Orders APIs through the gateway. **Use sample data** (development only) runs everything on sample APIs (`src/api/mock*.ts`) instead.
 
+To build an installable app (APK) for phones, see [RELEASE.md](RELEASE.md).
+
 ## Run it on your PC (Windows PowerShell)
 
 You need Node.js 22 or newer.
@@ -82,6 +84,10 @@ A job's **Parts** section lists the parts planned on it (from Inventory). **Add 
 Every change (start, hold, resume, complete, ticking a step with its reading, notes, labour, parts, photos) is saved on the phone first and sent in order. Without signal the app shows **"Offline: N changes saved on this phone"** and retries every 15 seconds. If the server refuses a change (for example someone else put the job on hold), the app shows the server's reason and asks you to review the job: later changes to that job wait until you choose **Send again** or **Discard**. Changes to other jobs carry on.
 
 To try it, press the Wi-Fi icon on **My jobs**: the sample API then behaves as if there were no signal.
+
+## Settings and About
+
+**Me** shows the theme, the changes waiting on the phone, and whether push notifications are on (or why not). **About this app** shows the version, build and server, and lets you sign out. If a screen crashes, the app shows "Something went wrong" with **Restart**; changes saved on the phone are kept. Photos are deleted from the phone once their upload is confirmed, and leftovers older than 7 days are removed at start.
 
 ## Checks
 

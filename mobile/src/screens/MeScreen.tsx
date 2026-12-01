@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { useAuth } from '@/auth/AuthProvider';
+import { pushStatusText } from '@/notifications/push';
+import { usePush } from '@/notifications/PushProvider';
 import { describeChange } from '@/jobs/workorder';
 import { useOffline } from '@/offline/OfflineProvider';
 import type { ThemeMode } from '@/theme/theme';
@@ -12,7 +15,9 @@ import { ThemeSwitch } from '@/ui/ThemeSwitch';
 
 export function MeScreen() {
   const { colors } = useTheme();
-  const { session, signOut, access, staysSignedIn } = useAuth();
+  const { session, access, staysSignedIn } = useAuth();
+  const push = usePush();
+  const router = useRouter();
   const [themeNote, setThemeNote] = useState<string | null>(null);
   const saveTheme = (mode: ThemeMode) => {
     if (!access) return;
@@ -85,10 +90,19 @@ export function MeScreen() {
           />
         </View>
 
+        <View style={styles.section}>
+          <Text variant="label" color="muted">
+            NOTIFICATIONS
+          </Text>
+          <Text color="muted">{pushStatusText(push.status)}</Text>
+        </View>
+
+        <Button variant="ghost" label="About this app" onPress={() => router.push('/about')} />
+
         <Button
           variant="ghost"
           label="Sign out"
-          onPress={signOut}
+          onPress={() => void push.signOut()}
           disabledReason={waiting > 0 ? 'Send the changes saved on this phone before signing out, so they are not lost.' : null}
         />
       </ScrollView>
