@@ -14,6 +14,9 @@ Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
 });
 
+/** Backend's pushes name this channel (channelId "default"). */
+export const ANDROID_CHANNEL_ID = 'default';
+
 /** The EAS project id, once `eas init` has written it into app.json (extra.eas.projectId). */
 export function easProjectId(): string | null {
   const fromConfig = (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId;
@@ -41,7 +44,9 @@ export function PushProvider({ children }: { children: ReactNode }) {
   const apiUrl = config.ok ? config.apiUrl : null;
   const devices = useMemo(() => (apiUrl && accessToken ? createDevicesApi(apiUrl, () => accessToken) : null), [apiUrl, accessToken]);
 
-  // After sign-in (once per person): permission, then the Expo push token, then register it.
+  // On every app start once signed in (and again if another person signs in): permission, the Expo push token,
+  // then POST /devices. Backend refreshes the person's site audiences on each registration, so this is not
+  // skipped on later starts; the guard below only stops repeats within one run (e.g. a token refresh).
   useEffect(() => {
     if (!signedIn || demo || !devices || !who || registeredFor.current === who) return;
     registeredFor.current = who;
@@ -52,7 +57,8 @@ export function PushProvider({ children }: { children: ReactNode }) {
       isDevice: Device.isDevice,
       requestPermission: async () => {
         if (Platform.OS === 'android') {
-          await Notifications.setNotificationChannelAsync('default', { name: 'Jobs', importance: AndroidImportance.HIGH });
+          // Backend sends with channelId "default".
+          await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, { name: 'Jobs', importance: AndroidImportance.HIGH });
         }
         const current = await Notifications.getPermissionsAsync();
         if (current.granted) return true;
