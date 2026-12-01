@@ -34,7 +34,8 @@ app.UseAuthorization();
 
 app.MapOpenApi().AllowAnonymous();
 app.MapDefaultEndpoints();
-app.MapGroup("/").RequireClientAccess().MapDocumentEndpoints();
+app.MapDeadLetterEndpoints();
+app.MapGroup("/").RequireClientAccess().MapDocumentEndpoints().MapBrandingEndpoints();
 
 app.Run();
 

@@ -84,3 +84,57 @@ public sealed class StorageLimit
         ? $"This file doesn't fit: your plan includes {LimitBytes / (1024 * 1024 * 1024.0):0.#} GB of storage and {usedBytes / (1024 * 1024.0):N0} MB is in use. Delete files you no longer need, or ask your Owner about a bigger plan."
         : null;
 }
+
+/// <summary>The client's company logo, shown in the client apps. One per client; replacing it uploads a new blob.</summary>
+public sealed class BrandingLogo
+{
+    public const long MaxBytes = 1024 * 1024;
+
+    private BrandingLogo() { }
+
+    public Guid TenantId { get; private set; }
+    public string BlobName { get; private set; } = "";
+    public string ContentType { get; private set; } = "";
+    public long SizeBytes { get; private set; }
+
+    /// <summary>Goes up by one with each upload, so the apps know to fetch the new picture.</summary>
+    public int Revision { get; private set; }
+
+    public DateTimeOffset UploadedAt { get; private set; }
+    public string UploadedByName { get; private set; } = "";
+
+    public static BrandingLogo Create(Guid tenantId) => new() { TenantId = tenantId };
+
+    /// <summary>Takes the new picture; returns the blob name it replaced, if any, to delete after saving.</summary>
+    public string? Replace(string contentType, long size, string byName, DateTimeOffset now)
+    {
+        var old = string.IsNullOrEmpty(BlobName) ? null : BlobName;
+        Revision++;
+        BlobName = $"{TenantId:N}/branding/logo-{Revision}-{Guid.NewGuid():N}"; // unique, so a losing concurrent upload can't touch the winner's file
+        ContentType = contentType;
+        SizeBytes = size;
+        UploadedAt = now;
+        UploadedByName = byName;
+        return old;
+    }
+
+    public bool HasLogo => BlobName.Length > 0;
+
+    /// <summary>Takes the logo down; the row stays so the next upload gets a new revision. Returns the blob to delete.</summary>
+    public string Remove(string byName, DateTimeOffset now)
+    {
+        var old = BlobName;
+        BlobName = "";
+        ContentType = "";
+        SizeBytes = 0;
+        UploadedAt = now;
+        UploadedByName = byName;
+        return old;
+    }
+
+    /// <summary>PNG, JPEG or WebP; SVG isn't accepted because it can carry scripts.</summary>
+    public static string? Problem(string? contentType, long size) =>
+        contentType is not ("image/png" or "image/jpeg" or "image/webp") ? "Upload the logo as a PNG, JPEG or WebP image (SVG isn't accepted)."
+        : size > MaxBytes ? $"This image is {Math.Ceiling(size / 1024.0):N0} KB. Upload a logo of 1 MB or less; about 400 × 120 pixels is plenty."
+        : null;
+}

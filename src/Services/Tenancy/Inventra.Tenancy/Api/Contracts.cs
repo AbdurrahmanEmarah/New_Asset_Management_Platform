@@ -71,4 +71,5 @@ public sealed record RegionResponse(string Key, string Name);
 public sealed record AuditEntryResponse(long Id, DateTimeOffset At, string ActorName, string Action, Guid? ClientId, string? ClientName, string Details);
 
 /// <summary>What the signed-in platform user may do, so the console can explain disabled buttons.</summary>
-public sealed record MeResponse(string Id, string Name, string? Email, IReadOnlyCollection<string> Roles, bool CanManageClients, bool CanManageBilling);
+public sealed record MeResponse(string Id, string Name, string? Email, IReadOnlyCollection<string> Roles, bool CanManageClients, bool CanManageBilling,
+    bool CanOperate);

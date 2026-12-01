@@ -40,6 +40,7 @@ app.UseAuthorization();
 
 app.MapOpenApi().AllowAnonymous();
 app.MapDefaultEndpoints();
+app.MapDeadLetterEndpoints();
 
 // Members of a client (and platform staff with a support pass).
 app.MapGroup("/").RequireClientAccess()

@@ -38,6 +38,8 @@ public sealed class AccessDbContext(DbContextOptions<AccessDbContext> options) :
             e.Property(c => c.PlanKey).HasMaxLength(32);
             e.Property(c => c.Status).HasConversion<string>().HasMaxLength(16);
             e.Property(c => c.SuspendedReason).HasMaxLength(500);
+            e.Property(c => c.DisplayName).HasMaxLength(ClientAccount.DisplayNameMax);
+            e.Property(c => c.DefaultTheme).HasConversion<string>().HasMaxLength(8);
             e.Property<uint>("Version").IsRowVersion();
         });
 
