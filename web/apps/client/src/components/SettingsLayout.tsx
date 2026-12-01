@@ -21,7 +21,7 @@ export const SETTINGS_NAV: { heading: string; items: SideItem[] }[] = [
       { label: 'Asset types', to: '/settings/asset-types' },
       { label: 'Maintenance schedules', to: '/settings/maintenance' },
       { label: 'Modules', comingIn: 'Modules arrive in a later release.' },
-      { label: 'Integrations', comingIn: 'Integrations arrive in phase 5.' },
+      { label: 'Integrations', to: '/settings/integrations', permission: 'integrations.manage' },
       { label: 'Audit log', to: '/settings/audit', permission: 'audit.view' },
     ],
   },

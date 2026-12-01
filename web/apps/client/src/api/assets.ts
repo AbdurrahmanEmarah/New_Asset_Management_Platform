@@ -8,6 +8,8 @@ import { createHttp, type TokenSource } from '../../../../shared/api/http';
 import type { FieldDefinition, FieldInput, StatusDefinition, StatusInput, StatusMeaning, Template } from '../../../../shared/catalog/types';
 import type { UsageState } from '../../../../shared/ui';
 import { createInventoryApi, type InventoryApi } from './inventory';
+import { createImportsApi, type ImportsApi } from './imports';
+import { createIntegrationApi, type IntegrationApi } from './integration';
 import { createReportsApi, type ReportsApi } from './reports';
 import { createSearchApi, type SearchApi } from './search';
 import { createNotificationsApi, type NotificationsApi } from './notifications';
@@ -186,7 +188,7 @@ export interface DocumentsApi {
   usage(): Promise<StorageUsage>;
 }
 
-export interface AssetApis { catalog: CatalogApi; assets: AssetsApi; documents: DocumentsApi; workorders: WorkOrdersApi; notifications: NotificationsApi; inventory: InventoryApi; search: SearchApi; reports: ReportsApi }
+export interface AssetApis { catalog: CatalogApi; assets: AssetsApi; documents: DocumentsApi; workorders: WorkOrdersApi; notifications: NotificationsApi; inventory: InventoryApi; search: SearchApi; reports: ReportsApi; imports: ImportsApi; integration: IntegrationApi }
 
 export function createAssetApis(gatewayUrl: string, getToken: TokenSource): AssetApis {
   const base = gatewayUrl.replace(/\/$/, '');
@@ -235,6 +237,8 @@ export function createAssetApis(gatewayUrl: string, getToken: TokenSource): Asse
     inventory: createInventoryApi(gatewayUrl, getToken),
     search: createSearchApi(gatewayUrl, getToken),
     reports: createReportsApi(gatewayUrl, getToken),
+    imports: createImportsApi(gatewayUrl, getToken),
+    integration: createIntegrationApi(gatewayUrl, getToken),
     documents: {
       list: (assetId) => doc(`/assets/${assetId}/documents`),
       upload: (assetId, file) => {
