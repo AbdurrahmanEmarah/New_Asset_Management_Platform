@@ -47,6 +47,9 @@ public static class PlatformPolicies
     /// <summary>Any platform staff member: owner, support or billing.</summary>
     public const string Read = "platform:read";
 
+    /// <summary>Run the platform: health, failed messages (dead letters), announcements. Owner or support.</summary>
+    public const string Operate = "platform:operate";
+
     /// <summary>Create, suspend and reactivate clients: owner only.</summary>
     public const string ManageClients = "platform:clients:manage";
 

@@ -25,6 +25,33 @@ public sealed class ClientAccount
     public DateTimeOffset PlanChangedAt { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
 
+    public const int DisplayNameMax = 60;
+
+    /// <summary>The name the client apps show; null shows <see cref="Name"/>. Set by the Owner.</summary>
+    public string? DisplayName { get; private set; }
+
+    /// <summary>The theme for people who haven't chosen one (their theme is "system"). Set by the Owner.</summary>
+    public ThemePreference DefaultTheme { get; private set; }
+
+    /// <summary>The logo's revision in Documents, or null when there's no logo. From BrandingLogoChanged.</summary>
+    public int? LogoRevision { get; private set; }
+    public DateTimeOffset? LogoChangedAt { get; private set; }
+
+    public void SetBranding(string? displayName, ThemePreference defaultTheme)
+    {
+        DisplayName = string.IsNullOrWhiteSpace(displayName) ? null : displayName.Trim();
+        DefaultTheme = defaultTheme;
+    }
+
+    /// <summary>Applies a logo change unless a newer one is already here. Returns whether it changed anything.</summary>
+    public bool LogoChanged(int? revision, DateTimeOffset at)
+    {
+        if (LogoChangedAt is { } last && last >= at) return false;
+        LogoRevision = revision;
+        LogoChangedAt = at;
+        return true;
+    }
+
     public static ClientAccount Create(Guid tenantId, string name, string slug, string planKey, int maxUsers, DateTimeOffset occurredAt) => new()
     {
         TenantId = tenantId,

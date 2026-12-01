@@ -53,7 +53,10 @@ var tenancy = builder.AddProject<Projects.Inventra_Tenancy>("tenancy")
     .WaitFor(keycloak)
     .WithEnvironment("Database__MigrateOnStartup", "true")
     .WithEnvironment("Auth__Platform__Authority", platformIssuer)
-    .WithEnvironment("Auth__Platform__RequireHttpsMetadata", "false");
+    .WithEnvironment("Auth__Platform__RequireHttpsMetadata", "false")
+    // Client users read their company's announcements from Tenancy.
+    .WithEnvironment("Auth__Tenant__Authority", tenantIssuer)
+    .WithEnvironment("Auth__Tenant__RequireHttpsMetadata", "false");
 
 var access = builder.AddProject<Projects.Inventra_Access>("access")
     .WithReference(accessDb).WaitFor(accessDb)
@@ -105,6 +108,13 @@ var notifications = ClientService<Projects.Inventra_Notifications>("notification
 var inventory = ClientService<Projects.Inventra_Inventory>("inventory", inventoryDb)
     .WithReference(workorders).WaitFor(workorders);
 var search = ClientService<Projects.Inventra_Search>("search", searchDb);
+
+// The platform console's Health page: Tenancy checks every service and handles their failed messages.
+// References only (no WaitFor), because the services start after Tenancy.
+foreach (var service in new[] { access, catalog, assets, documents, workorders, notifications, inventory, search, integration })
+{
+    tenancy.WithReference(service);
+}
 
 var gateway = builder.AddProject<Projects.Inventra_Gateway>("gateway")
     .WithReference(tenancy).WaitFor(tenancy)

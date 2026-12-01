@@ -35,6 +35,7 @@ app.UseAuthorization();
 
 app.MapOpenApi().AllowAnonymous();
 app.MapDefaultEndpoints();
+app.MapDeadLetterEndpoints();
 var api = app.MapGroup("/").RequireClientAccess();
 // A stock change refused deep inside the ledger (e.g. on hand would go below zero) answers 409 with its sentence.
 api.AddEndpointFilter(async (context, next) =>

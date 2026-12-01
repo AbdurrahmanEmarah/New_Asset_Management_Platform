@@ -190,6 +190,25 @@ namespace Inventra.Access.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
+                    b.Property<string>("DefaultTheme")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("default_theme");
+
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("display_name");
+
+                    b.Property<DateTimeOffset?>("LogoChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("logo_changed_at");
+
+                    b.Property<int?>("LogoRevision")
+                        .HasColumnType("integer")
+                        .HasColumnName("logo_revision");
+
                     b.Property<int>("MaxUsers")
                         .HasColumnType("integer")
                         .HasColumnName("max_users");

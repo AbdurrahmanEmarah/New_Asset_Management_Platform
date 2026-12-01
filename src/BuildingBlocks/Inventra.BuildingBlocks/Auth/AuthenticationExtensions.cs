@@ -57,6 +57,9 @@ public static class AuthenticationExtensions
             .AddPolicy(PlatformPolicies.ManageBilling, p => p.RequireAuthenticatedUser()
                 .RequireClaim(InventraClaims.Realm, InventraClaims.PlatformRealm)
                 .RequireRole(PlatformRoles.Owner, PlatformRoles.Billing))
+            .AddPolicy(PlatformPolicies.Operate, p => p.RequireAuthenticatedUser()
+                .RequireClaim(InventraClaims.Realm, InventraClaims.PlatformRealm)
+                .RequireRole(PlatformRoles.Owner, PlatformRoles.Support))
             .AddPolicy(PlatformPolicies.RequestSupportAccess, p => p.RequireAuthenticatedUser()
                 .RequireClaim(InventraClaims.Realm, InventraClaims.PlatformRealm)
                 .RequireRole(PlatformRoles.Owner, PlatformRoles.Support));
