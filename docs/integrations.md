@@ -54,6 +54,7 @@ All steps need **"Create and edit assets"** (`assets.write`) at the sites in the
 - **Headers:**
   - `X-Inventra-Event` and `X-Inventra-Delivery`.
   - `X-Inventra-Signature: t={unix seconds},v1={hex HMAC-SHA256 of "{t}.{body}"}`, keyed with the webhook's secret (`whsec_…`, shown once).
+  - Receivers should compute the HMAC over the raw body, compare in constant time, and reject a `t` more than 5 minutes from their clock, so a captured delivery can't be replayed. A resend is a new delivery with a new `t`, so it still passes.
 - **Retries:**
   - A 2xx answer within 10 s is success.
   - Anything else is retried after 1 min, 5 min, 30 min, 2 h and 6 h (`Webhooks:RetryDelaysSeconds`).
