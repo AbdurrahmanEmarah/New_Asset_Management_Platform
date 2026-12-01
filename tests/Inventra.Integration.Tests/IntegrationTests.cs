@@ -172,6 +172,9 @@ public sealed class WebhookTests(IntegrationApi api)
 
         var off = (await Read<List<WebhookResponse>>(await admin.GetAsync("/webhooks", Ct))).Single();
         Assert.False(off.Active);
+        var one = await Read<WebhookResponse>(await admin.GetAsync($"/webhooks/{hook.Id}", Ct));
+        Assert.Equal((off.Id, off.Active, off.DisabledReason), (one.Id, one.Active, one.DisabledReason));
+        Assert.Equal(off.Events, one.Events);
         Assert.Equal("Turned off after 5 deliveries in a row failed (last: HTTP 500). Check that the endpoint answers 2xx, then turn the webhook back on.", off.DisabledReason);
         Assert.Contains("is off", await Problem(await admin.PostAsync($"/webhooks/{hook.Id}/ping", null, Ct), HttpStatusCode.Conflict));
         await api.Events.WaitForAsync<ClientActivityRecorded>(e => e.ClientId == client && e.Action == "webhook.disabled");
@@ -183,6 +186,7 @@ public sealed class WebhookTests(IntegrationApi api)
         await UntilAsync(admin, hook.Id, l => l.Any(d => d.Event == "ping" && d.Status == DeliveryStatus.Succeeded));
         Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync($"/webhooks/{hook.Id}", Ct)).StatusCode);
         Assert.Empty(await Read<List<WebhookResponse>>(await admin.GetAsync("/webhooks", Ct)));
+        Assert.Contains("No webhook has this id", await Problem(await admin.GetAsync($"/webhooks/{hook.Id}", Ct), HttpStatusCode.NotFound));
     }
 }
 

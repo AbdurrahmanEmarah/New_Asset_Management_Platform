@@ -111,3 +111,14 @@ internal static class TenancyEvents
         return await db.Clients.SingleOrDefaultAsync(ct) ?? throw new ClientNotProvisionedYetException(clientId);
     }
 }
+
+/// <summary>Keeps the client's logo revision from Documents, so GET /me can point the apps at the logo.</summary>
+public static class BrandingLogoChangedHandler
+{
+    public static async Task Handle(Inventra.Contracts.Documents.BrandingLogoChanged message, AccessDbContext db, ITenantContext tenant, CancellationToken ct)
+    {
+        await tenant.UseAsync(message.ClientId, ct);
+        var client = await db.Clients.SingleOrDefaultAsync(ct) ?? throw new ClientNotProvisionedYetException(message.ClientId);
+        if (client.LogoChanged(message.Version, message.OccurredAt)) await db.SaveChangesAsync(ct);
+    }
+}

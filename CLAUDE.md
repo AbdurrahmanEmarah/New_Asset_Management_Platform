@@ -38,7 +38,8 @@ Inventra is a multi-tenant asset management SaaS. Each client company manages it
 | Field app (Expo) | Phase 4. |
 | Search (`src/Services/Search`, 5209, `searchdb`) | Built (milestone 06): full-text search over assets, work orders and parts with each type's permissions, fed by events. See `docs/search.md`. |
 | Reports and audit explorer | Built (milestone 06), in the owning services: asset register export, work order history, PM compliance, MTTR, downtime, stock valuation, parts usage, audit filters and CSV. See `docs/reports.md`. |
-| Integration | Phase 5. |
+| Integration (`src/Services/Integration`, 5210, `integrationdb`) | Built (milestone 07): asset import (in Assets), API keys (`Authorization: ApiKey …`, rate-limited at the gateway) and signed outgoing webhooks with retries. See `docs/integrations.md`. |
+| Platform admin | Built (milestone 07): service health and failed messages (dead letters) per service, announcements, hand-entered invoices (Tenancy), and client branding (Access and Documents). See `docs/platform-admin.md`. |
 
 ## Conventions
 
@@ -59,6 +60,7 @@ Inventra is a multi-tenant asset management SaaS. Each client company manages it
   - Locally the service logs in as a superuser and switches role per connection. In Azure it runs as a login that owns no tables (`Database:RowSecurityRole=""`).
 - **Client services:** use `AddClientAccess` with `RequireClientAccess`/`RequirePermission` (caller and site scope come from Access `GET /internal/caller`, cached 15 s; support passes are honoured everywhere), `AddTenantDatabase`, `CreateWolverineStorage` migrations, and a `ServiceApi<Program>` test host. Fields-as-data rules live in `Inventra.AssetModel`.
 - **Wolverine handlers:** class names must end in `Handler`, or Wolverine silently ignores them.
+- **Dead letters:** every service calls `app.MapDeadLetterEndpoints()`. The console reaches them through Tenancy, which audits them; the gateway doesn't route `/api/*/platform/dead-letters`.
 - **Events:** publish with `IDbContextOutbox.PublishAsync` and `SaveChangesAndFlushMessagesAsync`, so an event is saved in the same transaction as the change.
 - **Site scope:** lives on the person's role assignment (user + role + siteIds; empty means all sites), never on the role. The effective scope is the union of the assignments that grant a permission.
 - **Scripts:** call them as `bash scripts/x.sh`. CI fails if a tracked `*.sh` isn't 100755.

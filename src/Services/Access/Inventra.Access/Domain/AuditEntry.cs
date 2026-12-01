@@ -55,6 +55,7 @@ public sealed class AuditEntry
 public static class AccessAuditActions
 {
     public const string ClientProvisioned = "client.provisioned";
+    public const string BrandingChanged = "branding.changed";
     public const string ClientSuspended = "client.suspended";
     public const string ClientReactivated = "client.reactivated";
     public const string PlanChanged = "client.plan_changed";

@@ -42,6 +42,23 @@ builder.Services.AddRateLimiter(o =>
 var app = builder.Build();
 
 app.UseCors();
+
+// Failed messages are handled through Tenancy (/api/tenancy/platform/services/{service}/dead-letters), which
+// writes the platform audit; the services' own /platform/dead-letters endpoints aren't routed from outside.
+app.Use(async (http, next) =>
+{
+    var segments = http.Request.Path.Value?.Split('/', StringSplitOptions.RemoveEmptyEntries) ?? [];
+    if (segments.Length >= 4 && segments[0].Equals("api", StringComparison.OrdinalIgnoreCase)
+        && segments[2].Equals("platform", StringComparison.OrdinalIgnoreCase) && segments[3].Equals("dead-letters", StringComparison.OrdinalIgnoreCase))
+    {
+        await TypedResults.Problem(statusCode: 404, title: "Not found.",
+            detail: "Failed messages are handled on the platform console's Health page (/api/tenancy/platform/services/{service}/dead-letters).")
+            .ExecuteAsync(http);
+        return;
+    }
+
+    await next(http);
+});
 app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();

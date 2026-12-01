@@ -58,6 +58,7 @@ public static class MessagingExtensions
             ?? throw new InvalidOperationException($"Connection string '{databaseConnectionName}' is missing. Set ConnectionStrings:{databaseConnectionName}.");
         var broker = builder.Configuration.GetConnectionString(BrokerConnectionName);
         var serviceBus = builder.Configuration["ServiceBus:FullyQualifiedNamespace"];
+        DeadLetterEndpoints.Register(builder.Services, service, new Npgsql.NpgsqlConnectionStringBuilder(database) { MaxPoolSize = 2 }.ConnectionString);
 
         builder.UseWolverine(opts =>
         {

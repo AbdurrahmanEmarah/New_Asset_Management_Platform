@@ -40,6 +40,7 @@ public static class WebhookEndpoints
         hooks.MapGet("/events", (Func<IResult>)(() => TypedResults.Ok(WebhookSubscription.EventNames))).Produces<string[]>()
             .WithSummary("The events a webhook can subscribe to.");
         hooks.MapGet("/", List).Produces<List<WebhookResponse>>();
+        hooks.MapGet("/{id:guid}", Get).Produces<WebhookResponse>().ProducesProblem(404);
         hooks.MapPost("/", Create).Produces<WebhookSecretResponse>(201).ProducesValidationProblem()
             .WithSummary("Adds a webhook. The answer holds its signing secret; it's shown only this once.");
         hooks.MapPut("/{id:guid}", Update).Produces<WebhookResponse>().ProducesValidationProblem().ProducesProblem(404)
@@ -100,6 +101,9 @@ public static class WebhookEndpoints
 
     internal static async Task<IResult> List(IntegrationDbContext db, CancellationToken ct) =>
         TypedResults.Ok((await db.Webhooks.AsNoTracking().OrderBy(w => w.Name).ToListAsync(ct)).Select(Response).ToList());
+
+    internal static async Task<IResult> Get(Guid id, IntegrationDbContext db, CancellationToken ct) =>
+        await db.Webhooks.AsNoTracking().FirstOrDefaultAsync(w => w.Id == id, ct) is { } hook ? TypedResults.Ok(Response(hook)) : NoSuchWebhook();
 
     internal static async Task<IResult> Create(WebhookRequest request, ClientCaller caller, IntegrationDbContext db, IDbContextOutbox<IntegrationDbContext> outbox,
         TimeProvider clock, CancellationToken ct)

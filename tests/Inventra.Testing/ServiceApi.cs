@@ -119,23 +119,7 @@ public abstract class ServiceApi<TProgram> : IAsyncLifetime where TProgram : cla
     /// Compares /openapi/v1.json with docs/contracts/{name}.openapi.json, which the apps build against.
     /// Run the tests with INVENTRA_UPDATE_CONTRACTS=1 to refresh the file.
     /// </summary>
-    public async Task AssertContractAsync(string contract)
-    {
-        var live = Format(await Client(null).GetStringAsync("/openapi/v1.json"));
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Inventra.slnx"))) dir = dir.Parent;
-        var path = Path.Combine(dir!.FullName, "docs", "contracts", $"{contract}.openapi.json");
-        if (Environment.GetEnvironmentVariable("INVENTRA_UPDATE_CONTRACTS") == "1")
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            await File.WriteAllTextAsync(path, live);
-            return;
-        }
-
-        Assert.True(File.Exists(path), $"{path} is missing. Run the tests with INVENTRA_UPDATE_CONTRACTS=1 to create it.");
-        Assert.True(Format(await File.ReadAllTextAsync(path)) == live,
-            $"The {contract} API changed but docs/contracts/{contract}.openapi.json didn't. Run the tests with INVENTRA_UPDATE_CONTRACTS=1 and commit the file.");
-    }
+    public Task AssertContractAsync(string contract) => ContractFile.AssertAsync(Client(null), contract);
 
     /// <summary>
     /// Every table in public has tenant_id with a forced tenant_isolation policy, except the listed shared ones
@@ -174,13 +158,6 @@ public abstract class ServiceApi<TProgram> : IAsyncLifetime where TProgram : cla
         Assert.Equal(tenantTables.Concat(sharedTables).Order(), seen.Order());
     }
 
-    private static string Format(string json)
-    {
-        var node = JsonNode.Parse(json)!;
-        node.AsObject().Remove("servers");
-        return node.ToJsonString(new JsonSerializerOptions { WriteIndented = true }).ReplaceLineEndings("\n") + "\n";
-    }
-
     public async ValueTask DisposeAsync()
     {
         if (_factory is not null) await _factory.DisposeAsync();
@@ -197,4 +174,34 @@ public static class ObservedSharedEvents
     public static void Handle(Inventra.Contracts.Shared.PlatformChangeRecorded m, PublishedEvents e) => e.Add(m);
 
     public static void Handle(Inventra.Contracts.Shared.ClientLimitsRequested m, PublishedEvents e) => e.Add(m);
+}
+
+/// <summary>Compares a service's live OpenAPI document with docs/contracts/{name}.openapi.json.</summary>
+public static class ContractFile
+{
+    /// <summary>Run the tests with INVENTRA_UPDATE_CONTRACTS=1 to refresh the file.</summary>
+    public static async Task AssertAsync(HttpClient anonymous, string contract)
+    {
+        var live = Format(await anonymous.GetStringAsync("/openapi/v1.json"));
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Inventra.slnx"))) dir = dir.Parent;
+        var path = Path.Combine(dir!.FullName, "docs", "contracts", $"{contract}.openapi.json");
+        if (Environment.GetEnvironmentVariable("INVENTRA_UPDATE_CONTRACTS") == "1")
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            await File.WriteAllTextAsync(path, live);
+            return;
+        }
+
+        Assert.True(File.Exists(path), $"{path} is missing. Run the tests with INVENTRA_UPDATE_CONTRACTS=1 to create it.");
+        Assert.True(Format(await File.ReadAllTextAsync(path)) == live,
+            $"The {contract} API changed but docs/contracts/{contract}.openapi.json didn't. Run the tests with INVENTRA_UPDATE_CONTRACTS=1 and commit the file.");
+    }
+
+    private static string Format(string json)
+    {
+        var node = JsonNode.Parse(json)!;
+        node.AsObject().Remove("servers");
+        return node.ToJsonString(new JsonSerializerOptions { WriteIndented = true }).ReplaceLineEndings("\n") + "\n";
+    }
 }

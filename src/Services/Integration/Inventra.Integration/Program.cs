@@ -40,6 +40,7 @@ app.UseAuthorization();
 
 app.MapOpenApi().AllowAnonymous();
 app.MapDefaultEndpoints();
+app.MapDeadLetterEndpoints();
 app.MapApiKeyResolve();
 app.MapGroup("/").RequireClientAccess().MapApiKeyEndpoints().MapWebhookEndpoints();
 

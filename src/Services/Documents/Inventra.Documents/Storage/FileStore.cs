@@ -12,8 +12,8 @@ public interface IFileStore
 
     Task DeleteAsync(string name, CancellationToken ct);
 
-    /// <summary>A link that downloads the file for a short time, without a token, under the given file name.</summary>
-    Task<Uri> DownloadLinkAsync(string name, string fileName, TimeSpan lifetime, CancellationToken ct);
+    /// <summary>A link that downloads the file for a short time, without a token, under the given file name (null: shown inline, e.g. in an img tag).</summary>
+    Task<Uri> DownloadLinkAsync(string name, string? fileName, TimeSpan lifetime, CancellationToken ct);
 }
 
 public sealed class BlobOptions
@@ -68,7 +68,7 @@ internal sealed class BlobFileStore : IFileStore
     public async Task DeleteAsync(string name, CancellationToken ct) =>
         await (await ContainerAsync(ct)).GetBlobClient(name).DeleteIfExistsAsync(cancellationToken: ct);
 
-    public async Task<Uri> DownloadLinkAsync(string name, string fileName, TimeSpan lifetime, CancellationToken ct)
+    public async Task<Uri> DownloadLinkAsync(string name, string? fileName, TimeSpan lifetime, CancellationToken ct)
     {
         var blob = (await ContainerAsync(ct)).GetBlobClient(name);
         var sas = new BlobSasBuilder(BlobSasPermissions.Read, DateTimeOffset.UtcNow.Add(lifetime))
@@ -76,7 +76,7 @@ internal sealed class BlobFileStore : IFileStore
             BlobContainerName = blob.BlobContainerName,
             BlobName = blob.Name,
             Resource = "b",
-            ContentDisposition = $"attachment; filename=\"{fileName.Replace("\"", "")}\"",
+            ContentDisposition = fileName is null ? null : $"attachment; filename=\"{fileName.Replace("\"", "")}\"",
         };
         if (blob.CanGenerateSasUri) return blob.GenerateSasUri(sas);
 
