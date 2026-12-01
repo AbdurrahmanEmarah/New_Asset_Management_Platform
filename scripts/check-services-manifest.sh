@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Checks that infra/services.json matches the code, so Azure gets every service and every Service Bus
-# subscription it needs:
+# subscription it needs, and nothing else. Run in CI (Bicep and scripts job):
 #   - every service project under src/Services is listed, and every listed project exists;
 #   - "name" and "subscribesTo" equal the AddInventraMessaging(...) call in the service's Program.cs.
 set -euo pipefail
@@ -27,8 +27,17 @@ while read -r name project expected; do
   code_subs=$({ grep -oE 'subscribesTo:\s*\[[^]]*\]' <<<"$call" || true; } | { grep -oE '"[^"]+"' || true; } | tr -d '"' | sort | paste -sd, -)
   want_subs=$(jq -r '.[]' <<<"$expected" | sort | paste -sd, -)
   [ "$code_name" = "$name" ] || fail "$name: Program.cs publishes as '$code_name'"
-  if [ "$code_subs" = "$want_subs" ]; then echo "  ok    $name subscribes to [${code_subs}]"
-  else fail "$name: Program.cs subscribes to [$code_subs], infra/services.json says [$want_subs]"; fi
+  # Strict both ways: a subscription only in code means Azure has no Service Bus subscription for it;
+  # one only in services.json means a subscription nothing reads (messages pile up until they expire).
+  only_code=$(comm -23 <(tr ',' '\n' <<<"$code_subs" | sed '/^$/d') <(tr ',' '\n' <<<"$want_subs" | sed '/^$/d') | paste -sd, -)
+  only_manifest=$(comm -13 <(tr ',' '\n' <<<"$code_subs" | sed '/^$/d') <(tr ',' '\n' <<<"$want_subs" | sed '/^$/d') | paste -sd, -)
+  [ -z "$only_code" ] || fail "$name subscribes to [$only_code] in Program.cs, but infra/services.json doesn't list it: add it to subscribesTo"
+  [ -z "$only_manifest" ] || fail "$name lists [$only_manifest] in infra/services.json, but Program.cs doesn't subscribe to it: remove it from subscribesTo"
+  for publisher in $(tr ',' ' ' <<<"$code_subs"); do
+    jq -e --arg p "$publisher" '.services[] | select(.name == $p)' "$manifest" >/dev/null \
+      || fail "$name subscribes to '$publisher', which isn't a service in infra/services.json"
+  done
+  if [ -z "$only_code" ] && [ -z "$only_manifest" ]; then echo "  ok    $name subscribes to [${code_subs}]"; fi
 done < <(jq -r '.services[] | "\(.name) \(.project) \(.subscribesTo // [] | tojson)"' "$manifest")
 
 if [ "$failures" -gt 0 ]; then echo "$failures problem(s) in infra/services.json."; exit 1; fi
