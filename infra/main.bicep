@@ -375,6 +375,7 @@ var authEnv = concat(
 
 // Service discovery: "https+http://assets" (gateway routes, service-to-service calls) resolves to the
 // internal app, which Container Apps serves at http://<app name> inside the environment.
+// Given to every service and the gateway (gateway routes, Integration's API-key checks, Tenancy's Health page).
 var serviceDiscoveryEnv = map(range(0, length(services)), i => { name: 'services__${services[i].name}__http__0', value: 'http://${appName[i]}' })
 
 module serviceApps 'modules/container-app.bicep' = [
