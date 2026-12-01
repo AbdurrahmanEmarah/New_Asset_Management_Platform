@@ -29,6 +29,16 @@ export function parseCsv(text: string): string[][] {
   return rows.filter((r) => r.some((x) => x.trim()));
 }
 
+function readText(file: File): Promise<string> {
+  if (typeof file.text === 'function') return file.text();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('The file could not be read.'));
+    reader.readAsText(file);
+  });
+}
+
 export function createDemoImportsApi(options: { now?: () => Date } = {}): ImportsApi {
   const now = options.now ?? (() => new Date());
   const imports = new Map<string, AssetImport>();
@@ -45,7 +55,7 @@ export function createDemoImportsApi(options: { now?: () => Date } = {}): Import
       if (!t) throw new ApiError(400, 'Fix the highlighted fields and try again.', { typeId: ['Choose an asset type.'] });
       if (file.size > IMPORT_MAX_BYTES) throw new ApiError(400, 'Fix the highlighted fields and try again.', { file: ['The file is larger than 10 MB. Split it into smaller files.'] });
       if (!/\.csv$/i.test(file.name)) throw new ApiError(400, 'Fix the highlighted fields and try again.', { file: ['The demo reads CSV files only. Save the sheet as CSV and try again.'] });
-      const [header = [], ...lines] = parseCsv(await file.text());
+      const [header = [], ...lines] = parseCsv(await readText(file));
       const columns = header.map((h) => h.trim().toLowerCase());
       if (!columns.includes('name')) throw new ApiError(400, 'Fix the highlighted fields and try again.', { file: ['The first row must hold the column names, including name. Download the template to start from.'] });
       if (lines.length > IMPORT_MAX_ROWS) throw new ApiError(400, 'Fix the highlighted fields and try again.', { file: [`The file has more than ${IMPORT_MAX_ROWS.toLocaleString('en-US')} rows. Split it into smaller files.`] });

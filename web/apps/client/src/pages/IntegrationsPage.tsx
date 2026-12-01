@@ -128,7 +128,7 @@ function ApiKeysSection() {
                 return (
                   <tr key={k.id}>
                     <td><strong>{k.name}</strong><div className="muted" style={{ fontSize: 12.5 }}>by {k.createdByName}, {fmt(k.createdAt)}</div></td>
-                    <td className="mono">{k.hint}</td>
+                    <td className="mono" style={{ whiteSpace: 'nowrap' }}>{k.hint}</td>
                     <td>{k.scopes.join(', ')}</td>
                     <td>{siteNames(k.siteIds)}</td>
                     <td><StatusPill kind={s.kind}>{s.label}</StatusPill>{k.revokedAt ? <div className="muted" style={{ fontSize: 12.5 }}>{fmt(k.revokedAt)}{k.revokedByName ? ` by ${k.revokedByName}` : ''}</div> : null}</td>
