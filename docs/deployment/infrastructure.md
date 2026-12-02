@@ -69,3 +69,15 @@ Every service and the gateway get `services__<name>__http__0=http://<app name>` 
 * the Tenancy Health page, which calls each service's `/health`.
 
 Every service also gets `Auth__Tenant__Authority` and its audience once `INVENTRA_TENANT_AUTHORITY` is set. Tenancy uses them to pass the caller's token on.
+
+## Outbound traffic
+
+Container Apps doesn't restrict outbound traffic today. The NSGs on the subnets only limit inbound traffic, and there is no Azure Firewall or NAT gateway. The services call these external hosts:
+
+| From | To | Why |
+|---|---|---|
+| Notifications | `https://exp.host` (Expo push service) | Field app push notifications, only when `Push__Enabled` is true |
+| Integration | Each client's webhook URLs | Signed outgoing webhooks |
+| All services | Entra sign-in metadata (`login.microsoftonline.com`, `*.ciamlogin.com`) | Token validation keys |
+
+If outbound traffic is ever locked down (Azure Firewall, or a NAT gateway with an NSG outbound rule), allow `exp.host:443` for the apps subnet. Client webhooks go to arbitrary hosts, so the Integration service would need an open outbound rule or its own egress path.

@@ -19,3 +19,7 @@ param corsOrigins = map(filter(split(readEnvironmentVariable('INVENTRA_CORS_ORIG
 
 // Written by scripts/deploy/new-secrets.sh for the first run only. JSON object of { secretName: value }.
 param newSecrets = json(readEnvironmentVariable('INVENTRA_NEW_SECRETS', '{}'))
+
+// Expo push (Notifications). PUSH_ENABLED is a repository variable; the token flag is set by deploy.sh.
+param pushEnabled = bool(readEnvironmentVariable('INVENTRA_PUSH_ENABLED', 'false'))
+param expoAccessTokenSecret = bool(readEnvironmentVariable('INVENTRA_EXPO_ACCESS_TOKEN_SECRET', 'false'))
