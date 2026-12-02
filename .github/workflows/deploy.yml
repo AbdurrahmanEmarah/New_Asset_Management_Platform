@@ -54,6 +54,9 @@ jobs:
       INVENTRA_WEB_CLIENT_CLIENT_ID: ${{ vars.INVENTRA_WEB_CLIENT_CLIENT_ID }}
       INVENTRA_WEB_CLIENT_SCOPE: ${{ vars.INVENTRA_WEB_CLIENT_SCOPE }}
       INVENTRA_WEB_SUPPORT_CLIENT_ID: ${{ vars.INVENTRA_WEB_SUPPORT_CLIENT_ID }}
+      # Field app push (Notifications -> Expo). The token is optional and the only GitHub secret.
+      INVENTRA_PUSH_ENABLED: ${{ vars.INVENTRA_PUSH_ENABLED || 'false' }}
+      EXPO_ACCESS_TOKEN: ${{ secrets.EXPO_ACCESS_TOKEN }}
       DOTNET_CLI_TELEMETRY_OPTOUT: '1'
       DOTNET_NOLOGO: '1'
     steps:

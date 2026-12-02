@@ -2,7 +2,7 @@
 
 These steps prepare Azure and GitHub so that `.github/workflows/deploy.yml` can deploy the staging environment. They take about 20 minutes. You run them once in Windows PowerShell. Deployments stay switched off until the last step.
 
-The pipeline needs **no secrets in GitHub**. It signs in to Azure with OpenID Connect: GitHub proves "I am this repository, running in the `staging` environment", and Azure trusts exactly that. The deploy workflow generates the database passwords itself and keeps them in Key Vault.
+The pipeline needs **no secrets in GitHub**. The one optional exception is `EXPO_ACCESS_TOKEN` for field app push; see [field-app.md](field-app.md). It signs in to Azure with OpenID Connect: GitHub proves "I am this repository, running in the `staging` environment", and Azure trusts exactly that. The deploy workflow generates the database passwords itself and keeps them in Key Vault.
 
 > Copy each block into PowerShell as it is. Lines that start with `#` are comments.
 
@@ -123,6 +123,8 @@ gh variable set INVENTRA_WEB_SUPPORT_CLIENT_ID --repo $repo --body "<support-web
 ```
 
 The web apps are hosted on Azure Static Web Apps (Free, $0). After the first deployment, the workflow summary lists their addresses, for example `https://<name>.azurestaticapps.net`. Add `<address>/auth/callback` as a redirect URI on each app registration (identity.md, step 5). The gateway and Blob Storage accept requests from those addresses automatically. For a custom domain, add it with `INVENTRA_CORS_ORIGINS` (comma-separated). A web app is skipped until its client ID is set.
+
+The field app (push notifications, store builds) has its own checklist: [field-app.md](field-app.md).
 
 ## 8. Check everything
 

@@ -64,6 +64,20 @@ az extension add --name containerapp --upgrade --yes --only-show-errors
 
 # 1. Infrastructure, with passwords for any secret that doesn't exist yet.
 bash scripts/deploy/new-secrets.sh "$work/new-secrets.json"
+# Optional Expo access token (GitHub secret EXPO_ACCESS_TOKEN): stored, or replaced, on every run where
+# it is set, so rotating it is just updating the GitHub secret. Without it, an existing Key Vault secret
+# is kept and used.
+export INVENTRA_EXPO_ACCESS_TOKEN_SECRET=false
+if [ -n "${EXPO_ACCESS_TOKEN:-}" ]; then
+  jq --arg v "$EXPO_ACCESS_TOKEN" '. + {"expo-access-token": $v}' "$work/new-secrets.json" >"$work/new-secrets.tmp"
+  mv "$work/new-secrets.tmp" "$work/new-secrets.json"
+  INVENTRA_EXPO_ACCESS_TOKEN_SECRET=true
+else
+  vault_id=$(az keyvault list --resource-group "$rg" --query "[?tags.app=='inventra'] | [0].id" -o tsv 2>/dev/null || true)
+  if [ -n "$vault_id" ] && az resource show --ids "$vault_id/secrets/expo-access-token" --query id -o tsv >/dev/null 2>&1; then
+    INVENTRA_EXPO_ACCESS_TOKEN_SECRET=true
+  fi
+fi
 INVENTRA_NEW_SECRETS=$(cat "$work/new-secrets.json") deploy_stage infra false false
 rm -f "$work/new-secrets.json"
 

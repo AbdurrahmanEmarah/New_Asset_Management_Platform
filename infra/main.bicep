@@ -58,6 +58,12 @@ param newSecrets object = {}
 
 param postgresAdminLogin string = 'inventra_admin'
 
+@description('Expo push notifications from the Notifications service (Push:Enabled). Off until the owner has an Expo project.')
+param pushEnabled bool = false
+
+@description('True when the Key Vault secret "expo-access-token" exists (scripts/deploy/deploy.sh sets this). Only needed when the Expo project uses enhanced push security.')
+param expoAccessTokenSecret bool = false
+
 @allowed(['westeurope', 'centralus', 'eastus2', 'westus2', 'eastasia'])
 @description('Region for the Static Web Apps (only offered in a few regions; the content is served from a global CDN anyway).')
 param staticWebAppLocation string = 'westeurope'
@@ -252,7 +258,7 @@ module serviceIdentities 'modules/app-identity.bicep' = [
       tags: tags
       registryName: registry.outputs.name
       keyVaultName: keyVaultName
-      secretNames: [runtimeConnections[i].outputs.name]
+      secretNames: concat([runtimeConnections[i].outputs.name], s.name == 'notifications' && expoAccessTokenSecret ? ['expo-access-token'] : [])
       serviceBusNamespaceName: serviceBus.outputs.name
       storageAccountName: s.usesBlobStorage ? storage.outputs.name : ''
     }
@@ -392,7 +398,10 @@ module serviceApps 'modules/container-app.bicep' = [
       external: false
       minReplicas: size.minReplicas
       maxReplicas: size.maxReplicas
-      keyVaultSecrets: [{ name: 'db-connection', keyVaultUrl: '${secretUrl}${secretNames.runtimeConnection[i]}' }]
+      keyVaultSecrets: concat(
+        [{ name: 'db-connection', keyVaultUrl: '${secretUrl}${secretNames.runtimeConnection[i]}' }],
+        s.name == 'notifications' && expoAccessTokenSecret ? [{ name: 'expo-access-token', keyVaultUrl: '${secretUrl}expo-access-token' }] : []
+      )
       env: concat(authEnv, [
         { name: 'ASPNETCORE_ENVIRONMENT', value: aspnetEnvironment }
         { name: 'OTEL_SERVICE_NAME', value: s.name }
@@ -406,7 +415,11 @@ module serviceApps 'modules/container-app.bicep' = [
         { name: 'Blob__ServiceUri', value: storage.outputs.blobEndpoint }
         { name: 'Blob__Container', value: storage.outputs.containerName }
         { name: 'Storage__BlobEndpoint', value: storage.outputs.blobEndpoint }
-      ] : [])
+      ] : [], s.name == 'notifications' ? concat(
+        // Expo pushes go out to https://exp.host (see docs/deployment/infrastructure.md, "Outbound traffic").
+        [{ name: 'Push__Enabled', value: string(pushEnabled) }],
+        expoAccessTokenSecret ? [{ name: 'Push__ExpoAccessToken', secretRef: 'expo-access-token' }] : []
+      ) : [])
     }
     dependsOn: [migrateJobs]
   }
