@@ -12,7 +12,7 @@ All steps need **"Create and edit assets"** (`assets.write`) at the sites in the
 2. **`POST /imports`** (multipart `file`, form field `typeId`):
    - Accepts CSV (comma or semicolon, UTF-8) or XLSX, up to 5,000 rows and 10 MB.
    - Columns are matched by label or key.
-   - Nothing is saved yet. The answer is a preview: every row with its values and its problems in plain sentences ("Site \"XY\" isn't one of your sites. Use a site code such as PL.").
+   - Nothing is saved yet. The answer is a preview: every row with its values and its problems in plain sentences ("No site is called \"XY\". Use a site's name or code.").
 3. **`GET /imports/{id}`** shows the preview again.
 4. **`POST /imports/{id}/commit`** is all or nothing:
    - It refuses (409) while any row has a problem, or when the plan's asset limit would be passed.
