@@ -8,6 +8,7 @@ import { useAssetApis } from '../api/context';
 import { ACTION_LABELS, PRIORITY, WORK_STATUS, type Priority, type WorkAction, type WorkOrder } from '../api/workorders';
 import { readOnlyReason, useMe } from '../me';
 import { useLookups } from './assetFormat';
+import { WorkOrderPartsCard } from './WorkOrderParts';
 import { dueLabel } from './WorkOrdersPage';
 
 const when = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -137,6 +138,8 @@ function Detail({ w, onChange, message, setMessage }: { w: WorkOrder; onChange: 
         <NotesAndLabour w={w} onChange={(next, text) => onChange(next, text)} />
         <Timeline w={w} />
       </div>
+
+      <WorkOrderPartsCard workOrderId={w.id} siteId={w.siteId} />
 
       {open?.kind === 'assign' ? <AssignDialog w={w} onClose={() => setOpen(null)} onDone={(next) => done(next, `${next.number} is assigned to ${next.assignee?.name ?? 'nobody'}.`)} /> : null}
       {open?.kind === 'reason' ? <ReasonDialog w={w} action={open.action} onClose={() => setOpen(null)} onDone={(next) => done(next, `${next.number} is ${WORK_STATUS[next.status].label.toLowerCase()}.`)} /> : null}

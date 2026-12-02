@@ -98,7 +98,27 @@ public sealed class Asset
     }
 
     /// <summary>What Work Orders (and later other services) keep a copy of.</summary>
-    public Contracts.Assets.AssetChanged Changed() => new(TenantId, Id, Tag, Name, TypeId, SiteId, RetiredAt is not null, UpdatedAt);
+    /// <summary>The news for other services. Change: created, updated, moved, retired, or empty for a resend.</summary>
+    public Contracts.Assets.AssetChanged Changed(string typeName, string change = "") =>
+        new(TenantId, Id, Tag, Name, TypeId, SiteId, RetiredAt is not null, UpdatedAt, typeName, Location, ValuesText(), change);
+
+    /// <summary>The field values as plain text, for search: strings, numbers and choices, space-separated.</summary>
+    public string ValuesText()
+    {
+        var parts = new List<string>();
+        void Add(System.Text.Json.Nodes.JsonNode? node)
+        {
+            switch (node)
+            {
+                case System.Text.Json.Nodes.JsonArray a: foreach (var x in a) Add(x); break;
+                case System.Text.Json.Nodes.JsonValue v: parts.Add(v.ToString()); break;
+            }
+        }
+
+        foreach (var (_, value) in ValuesObject()) Add(value);
+        var text = string.Join(' ', parts);
+        return text.Length > 4000 ? text[..4000] : text;
+    }
 
     public void Retire(string reason, DateTimeOffset now)
     {

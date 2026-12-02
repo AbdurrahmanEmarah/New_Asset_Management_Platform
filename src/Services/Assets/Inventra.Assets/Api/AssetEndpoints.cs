@@ -183,7 +183,7 @@ public static class AssetEndpoints
             db.Assets.Add(asset);
             await outbox.PublishAsync(caller.Activity(Service, "asset.created", "asset", asset.Id, $"Added {asset.Tag} {asset.Name} ({type.Name}).", now));
             await outbox.PublishAsync(new ClientAssetsCounted(caller.TenantId, count + 1, now));
-            await outbox.PublishAsync(asset.Changed());
+            await outbox.PublishAsync(asset.Changed(type.Name, "created"));
             try
             {
                 await outbox.SaveChangesAndFlushMessagesAsync(ct);
@@ -243,7 +243,7 @@ public static class AssetEndpoints
         asset.Move(request.SiteId, request.Location ?? "", now);
         await outbox.PublishAsync(caller.Activity(Service, "asset.moved", "asset", asset.Id,
             $"Moved {asset.Tag} to {(request.SiteId is null ? "no site" : $"site {request.SiteId}")}{(string.IsNullOrWhiteSpace(asset.Location) ? "" : $", {asset.Location}")}.", now));
-        return await SaveAsync(asset, caller, db, outbox, ct);
+        return await SaveAsync(asset, caller, db, outbox, ct, "moved");
     }
 
     internal static async Task<IResult> Retire(
@@ -262,12 +262,14 @@ public static class AssetEndpoints
         var count = await db.Assets.CountAsync(a => a.RetiredAt == null, ct) - 1;
         await outbox.PublishAsync(caller.Activity(Service, "asset.retired", "asset", asset.Id, $"Retired {asset.Tag} {asset.Name}. Reason: {asset.RetiredReason}", now));
         await outbox.PublishAsync(new ClientAssetsCounted(caller.TenantId, Math.Max(0, count), now));
-        return await SaveAsync(asset, caller, db, outbox, ct);
+        return await SaveAsync(asset, caller, db, outbox, ct, "retired");
     }
 
-    private static async Task<IResult> SaveAsync(Asset asset, ClientCaller caller, AssetsDbContext db, IDbContextOutbox<AssetsDbContext> outbox, CancellationToken ct)
+    private static async Task<IResult> SaveAsync(Asset asset, ClientCaller caller, AssetsDbContext db, IDbContextOutbox<AssetsDbContext> outbox, CancellationToken ct,
+        string change = "updated")
     {
-        await outbox.PublishAsync(asset.Changed());
+        var typeName = await db.Types.AsNoTracking().Where(t => t.TypeId == asset.TypeId).Select(t => t.Name).FirstOrDefaultAsync(ct) ?? "";
+        await outbox.PublishAsync(asset.Changed(typeName, change));
         try
         {
             await outbox.SaveChangesAndFlushMessagesAsync(ct);

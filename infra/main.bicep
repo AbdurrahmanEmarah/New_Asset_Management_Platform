@@ -58,6 +58,12 @@ param newSecrets object = {}
 
 param postgresAdminLogin string = 'inventra_admin'
 
+@description('Expo push notifications from the Notifications service (Push:Enabled). Off until the owner has an Expo project.')
+param pushEnabled bool = false
+
+@description('True when the Key Vault secret "expo-access-token" exists (scripts/deploy/deploy.sh sets this). Only needed when the Expo project uses enhanced push security.')
+param expoAccessTokenSecret bool = false
+
 @allowed(['westeurope', 'centralus', 'eastus2', 'westus2', 'eastasia'])
 @description('Region for the Static Web Apps (only offered in a few regions; the content is served from a global CDN anyway).')
 param staticWebAppLocation string = 'westeurope'
@@ -151,6 +157,8 @@ var secretNames = {
   migratorPassword: map(services, s => 'pg-${s.name}-migrator-password')
   runtimeConnection: map(services, s => 'cs-${s.name}-runtime')
 }
+// PostgreSQL extensions each service's migrations create (services.json "extensions").
+var serviceExtensions = map(services, s => s.?extensions ?? [])
 var logins = {
   runtime: map(services, s => 'svc_${replace(s.name, '-', '_')}')
   migrator: map(services, s => 'svc_${replace(s.name, '-', '_')}_migrator')
@@ -167,6 +175,7 @@ module postgres 'modules/postgres.bicep' = {
     administratorLogin: postgresAdminLogin
     administratorPassword: vault.getSecret(secretNames.postgresAdmin)
     databases: map(services, s => s.database)
+    extensions: union(flatten(serviceExtensions), [])
     skuName: size.postgresSku
     skuTier: size.postgresTier
     storageSizeGB: size.postgresStorageGB
@@ -249,7 +258,7 @@ module serviceIdentities 'modules/app-identity.bicep' = [
       tags: tags
       registryName: registry.outputs.name
       keyVaultName: keyVaultName
-      secretNames: [runtimeConnections[i].outputs.name]
+      secretNames: concat([runtimeConnections[i].outputs.name], s.name == 'notifications' && expoAccessTokenSecret ? ['expo-access-token'] : [])
       serviceBusNamespaceName: serviceBus.outputs.name
       storageAccountName: s.usesBlobStorage ? storage.outputs.name : ''
     }
@@ -326,8 +335,8 @@ module bootstrapJob 'modules/db-job.bicep' = if (deployJobs) {
         { name: 'PGDATABASE', value: 'postgres' }
         { name: 'PGUSER', value: postgresAdminLogin }
         { name: 'PGPASSWORD', secretRef: 'admin-password' }
-        // "service=database" pairs, one per service.
-        { name: 'INVENTRA_DATABASES', value: join(map(services, s => '${s.name}=${s.database}'), ' ') }
+        // "service=database[:extension,...]", one per service.
+        { name: 'INVENTRA_DATABASES', value: join(map(range(0, length(services)), i => '${services[i].name}=${services[i].database}${empty(serviceExtensions[i]) ? '' : ':${join(serviceExtensions[i], ',')}'}'), ' ') }
       ],
       map(services, s => { name: 'PG_${toUpper(replace(s.name, '-', '_'))}_RUNTIME_PASSWORD', secretRef: '${s.name}-runtime' }),
       map(services, s => { name: 'PG_${toUpper(replace(s.name, '-', '_'))}_MIGRATOR_PASSWORD', secretRef: '${s.name}-migrator' })
@@ -372,6 +381,7 @@ var authEnv = concat(
 
 // Service discovery: "https+http://assets" (gateway routes, service-to-service calls) resolves to the
 // internal app, which Container Apps serves at http://<app name> inside the environment.
+// Given to every service and the gateway (gateway routes, Integration's API-key checks, Tenancy's Health page).
 var serviceDiscoveryEnv = map(range(0, length(services)), i => { name: 'services__${services[i].name}__http__0', value: 'http://${appName[i]}' })
 
 module serviceApps 'modules/container-app.bicep' = [
@@ -388,7 +398,10 @@ module serviceApps 'modules/container-app.bicep' = [
       external: false
       minReplicas: size.minReplicas
       maxReplicas: size.maxReplicas
-      keyVaultSecrets: [{ name: 'db-connection', keyVaultUrl: '${secretUrl}${secretNames.runtimeConnection[i]}' }]
+      keyVaultSecrets: concat(
+        [{ name: 'db-connection', keyVaultUrl: '${secretUrl}${secretNames.runtimeConnection[i]}' }],
+        s.name == 'notifications' && expoAccessTokenSecret ? [{ name: 'expo-access-token', keyVaultUrl: '${secretUrl}expo-access-token' }] : []
+      )
       env: concat(authEnv, [
         { name: 'ASPNETCORE_ENVIRONMENT', value: aspnetEnvironment }
         { name: 'OTEL_SERVICE_NAME', value: s.name }
@@ -402,7 +415,11 @@ module serviceApps 'modules/container-app.bicep' = [
         { name: 'Blob__ServiceUri', value: storage.outputs.blobEndpoint }
         { name: 'Blob__Container', value: storage.outputs.containerName }
         { name: 'Storage__BlobEndpoint', value: storage.outputs.blobEndpoint }
-      ] : [])
+      ] : [], s.name == 'notifications' ? concat(
+        // Expo pushes go out to https://exp.host (see docs/deployment/infrastructure.md, "Outbound traffic").
+        [{ name: 'Push__Enabled', value: string(pushEnabled) }],
+        expoAccessTokenSecret ? [{ name: 'Push__ExpoAccessToken', secretRef: 'expo-access-token' }] : []
+      ) : [])
     }
     dependsOn: [migrateJobs]
   }

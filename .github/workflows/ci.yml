@@ -57,6 +57,9 @@ jobs:
           dotnet ef migrations has-pending-model-changes --project src/Services/Documents/Inventra.Documents --no-build --configuration Release
           dotnet ef migrations has-pending-model-changes --project src/Services/WorkOrders/Inventra.WorkOrders --no-build --configuration Release
           dotnet ef migrations has-pending-model-changes --project src/Services/Notifications/Inventra.Notifications --no-build --configuration Release
+          dotnet ef migrations has-pending-model-changes --project src/Services/Inventory/Inventra.Inventory --no-build --configuration Release
+          dotnet ef migrations has-pending-model-changes --project src/Services/Search/Inventra.Search --no-build --configuration Release
+          dotnet ef migrations has-pending-model-changes --project src/Services/Integration/Inventra.Integration --no-build --configuration Release
       - name: Test
         run: dotnet test Inventra.slnx --no-build -c Release --logger "console;verbosity=normal" --blame-hang-timeout 10m
 
@@ -143,6 +146,8 @@ jobs:
             bicep $cmd >/dev/null 2>bicep.log || { cat bicep.log; exit 1; }
             if grep -E "Warning|Error" bicep.log; then exit 1; fi
           done
+      - name: infra/services.json matches the code
+        run: bash scripts/check-services-manifest.sh
       - name: Shell scripts are executable (100755) in git
         run: |
           bad=$(git ls-files -s '*.sh' | awk '$1 != "100755" {print $1, $4}')

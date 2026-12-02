@@ -66,6 +66,12 @@ public sealed class CallerTests(AccessApi api)
         Assert.Equal(["workorders.approve", "workorders.assign", "workorders.close", "workorders.complete", "workorders.read", "workorders.request"], Work("maintenance_planner"));
         Assert.Equal(["workorders.complete", "workorders.read", "workorders.request"], Work("technician"));
         Assert.Equal(["workorders.read", "workorders.request"], Work("requester"));
+
+        IEnumerable<string> Stock(string key) => roles.Single(r => r.BuiltInKey == key).Permissions
+            .Where(p => p.StartsWith("inventory.", StringComparison.Ordinal) || p.StartsWith("purchasing.", StringComparison.Ordinal)).Order();
+        Assert.Equal(["inventory.manage", "inventory.read"], Stock("storekeeper"));
+        Assert.Equal(["inventory.read"], Stock("maintenance_planner"));
+        Assert.Equal(["inventory.manage", "inventory.read", "purchasing.approve"], Stock("admin"));
     }
 
     [Fact]

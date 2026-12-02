@@ -1,4 +1,5 @@
 using Inventra.Notifications.Domain;
+using Inventra.BuildingBlocks.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace Inventra.Notifications.Data;
@@ -6,10 +7,11 @@ namespace Inventra.Notifications.Data;
 public sealed class NotificationsDbContext(DbContextOptions<NotificationsDbContext> options) : DbContext(options)
 {
     public const string DedupeIndex = "ix_notifications_tenant_id_dedupe_key";
-    public static readonly string[] TenantTables = ["notifications", "notification_reads"];
+    public static readonly string[] TenantTables = ["notifications", "notification_reads", "push_devices"];
 
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<NotificationRead> Reads => Set<NotificationRead>();
+    public DbSet<PushDevice> Devices => Set<PushDevice>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -33,6 +35,17 @@ public sealed class NotificationsDbContext(DbContextOptions<NotificationsDbConte
             e.ToTable("notification_reads");
             e.HasKey(r => new { r.NotificationId, r.UserId });
             e.HasIndex(r => new { r.TenantId, r.UserId });
+        });
+
+        model.Entity<PushDevice>(e =>
+        {
+            e.ToTable("push_devices");
+            e.HasKey(d => new { d.TenantId, d.Token });
+            e.Property(d => d.Token).HasMaxLength(PushDevice.TokenMax);
+            e.Property(d => d.Platform).HasMaxLength(8);
+            e.Property(d => d.Audiences).HasJsonConversion();
+            e.HasIndex(d => new { d.TenantId, d.UserId });
+            e.Property<uint>("Version").IsRowVersion();
         });
     }
 }

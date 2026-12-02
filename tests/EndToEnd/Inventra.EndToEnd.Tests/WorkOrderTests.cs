@@ -206,52 +206,6 @@ public sealed class WorkOrderTests(PlatformStack stack) : AccessTest(stack)
         return new Shop(company, owner, planner, tech, techB, asset.Body.GetProperty("id").GetString()!, asset.Body.GetProperty("tag").GetString()!, siteA, siteB);
     }
 
-    private async Task<IPage> MemberAsync(IPage owner, string company, string name, string role, string site)
-    {
-        var email = $"{name.Split(' ')[0].ToLowerInvariant()}-{Guid.NewGuid().ToString("N")[..6]}@example.com";
-        var link = await InviteAsync(owner, name, email, role, site);
-        var page = await NewPageAsync();
-        var parts = name.Split(' ');
-        await JoinAsync(page, link, email, parts[0], parts[1], company);
-        return page;
-    }
-
-    private async Task<string> IdOfAsync(IPage page, string method, string path, object body)
-    {
-        var result = await ApiAsync(page, method, path, body);
-        Assert.True(result.Status == 201, $"{method} {path} answered {result.Status}: {result.Body}");
-        return result.Body.GetProperty("id").GetString()!;
-    }
-
-    /// <summary>
-    /// Services learn new sites, types and assets by events, and answer 409 "… try again in a few seconds"
-    /// until they have. Try again like a person would, for at most 20 seconds.
-    /// </summary>
-    private async Task<ApiResult> UntilLoadedAsync(IPage page, string method, string path, object? body = null)
-    {
-        var deadline = DateTime.UtcNow.AddSeconds(20);
-        while (true)
-        {
-            var result = await ApiAsync(page, method, path, body);
-            // New sites and types still reach other services by events, so a 409 "try again in a few seconds" can
-            // happen right after setup. (BUG E is fixed: a brand-new asset no longer answers 404 in Work Orders.)
-            var notYet = result.Status == 409 && result.Detail.Contains("try again", StringComparison.OrdinalIgnoreCase);
-            if (!notYet || DateTime.UtcNow > deadline) return result;
-            await page.WaitForTimeoutAsync(1000);
-        }
-    }
-
-    private async Task<JsonElement> RaiseAsync(IPage page, string assetId, string title, DateOnly? due = null)
-    {
-        var raised = await UntilLoadedAsync(page, "POST", "/api/workorders/workorders", new
-        {
-            assetId, title, description = (string?)null, priority = "normal",
-            dueOn = due?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), checklist = Array.Empty<object>(),
-        });
-        Assert.True(raised.Status == 201, $"Raising \"{title}\" answered {raised.Status}: {raised.Body}");
-        return raised.Body;
-    }
-
     private async Task<JsonElement> OnlyWorkOrderAsync(IPage page, string assetId)
     {
         var list = await ApiAsync(page, "GET", $"/api/workorders/workorders?assetId={assetId}");
@@ -259,33 +213,4 @@ public sealed class WorkOrderTests(PlatformStack stack) : AccessTest(stack)
         return Assert.Single(list.Body.GetProperty("items").EnumerateArray());
     }
 
-    /// <summary>Opens the bell (after a reload, as it refreshes on load) and expects a notification starting with <paramref name="text"/>.</summary>
-    private static async Task ExpectBellAsync(IPage page, string text)
-    {
-        var item = page.GetByRole(AriaRole.Group, new() { Name = "Notifications" }).GetByText(text, new() { Exact = false }).First;
-        var deadline = DateTime.UtcNow.AddSeconds(20);
-        while (true)
-        {
-            await page.ReloadAsync();
-            var bell = page.GetByRole(AriaRole.Button, new() { NameRegex = new Regex("^Notifications") });
-            await bell.ClickAsync();
-            await Expect(page.GetByRole(AriaRole.Group, new() { Name = "Notifications" })).ToBeVisibleAsync();
-            if (await item.IsVisibleAsync() || DateTime.UtcNow > deadline) break;
-            await page.WaitForTimeoutAsync(1000);
-        }
-        await Expect(item).ToBeVisibleAsync(new() { Timeout = 1 });
-    }
-
-    private static async Task ReloadUntilAsync(IPage page, string url, ILocator target)
-    {
-        var deadline = DateTime.UtcNow.AddSeconds(20);
-        while (true)
-        {
-            await page.GotoAsync(url);
-            await page.WaitForLoadStateAsync(LoadState.NetworkIdle);
-            if (await target.CountAsync() > 0 || DateTime.UtcNow > deadline) break;
-            await page.WaitForTimeoutAsync(1000);
-        }
-        await Expect(target).ToBeVisibleAsync(new() { Timeout = 1 });
-    }
 }

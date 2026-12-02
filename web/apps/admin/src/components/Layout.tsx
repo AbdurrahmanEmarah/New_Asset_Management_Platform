@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router';
+import type { Me } from '../api/tenancy';
 import { roleLabel, useMe } from '../me';
 import { AuditIcon, BillingIcon, Button, ClientsIcon, LogoMark, MegaphoneIcon, PlansIcon, PulseIcon, ShieldIcon, TemplatesIcon, ThemeSwitch } from '../../../../shared/ui';
 
@@ -9,6 +10,8 @@ interface NavItem {
   to?: string;
   /** Shown for parts of the console that aren't built yet, so nothing looks broken. */
   comingIn?: string;
+  /** Hidden from people who can't use it. */
+  show?: (me: Me) => boolean;
 }
 
 export const NAV: { heading: string; items: NavItem[] }[] = [
@@ -17,7 +20,7 @@ export const NAV: { heading: string; items: NavItem[] }[] = [
     items: [
       { label: 'Clients', icon: <ClientsIcon />, to: '/' },
       { label: 'Plans & limits', icon: <PlansIcon />, to: '/plans' },
-      { label: 'Billing', icon: <BillingIcon />, comingIn: 'Billing arrives in a later release.' },
+      { label: 'Billing', icon: <BillingIcon />, to: '/billing', show: (me) => me.canManageBilling },
       { label: 'Template library', icon: <TemplatesIcon />, to: '/templates' },
     ],
   },
@@ -25,9 +28,9 @@ export const NAV: { heading: string; items: NavItem[] }[] = [
     heading: 'Operations',
     items: [
       { label: 'Support access', icon: <ShieldIcon />, to: '/support' },
-      { label: 'Health & jobs', icon: <PulseIcon />, comingIn: 'Health & jobs arrives in a later release. Use the Aspire dashboard for now.' },
+      { label: 'Health & jobs', icon: <PulseIcon />, to: '/health', show: (me) => Boolean(me.canOperate) },
       { label: 'Audit log', icon: <AuditIcon />, to: '/audit' },
-      { label: 'Announcements', icon: <MegaphoneIcon />, comingIn: 'Announcements arrive in a later release.' },
+      { label: 'Announcements', icon: <MegaphoneIcon />, to: '/announcements' },
     ],
   },
 ];
@@ -47,9 +50,9 @@ export function Layout({ children, onSignOut }: { children: ReactNode; onSignOut
         {NAV.map((group) => (
           <div key={group.heading} className="side-group">
             <div className="side-heading">{group.heading}</div>
-            {group.items.map((item) =>
+            {group.items.filter((item) => !item.show || item.show(me)).map((item) =>
               item.to ? (
-                <NavLink key={item.label} to={item.to} end className={({ isActive }) => `nav${isActive ? ' nav-on' : ''}`}>
+                <NavLink key={item.label} to={item.to} end={item.to === '/'} className={({ isActive }) => `nav${isActive ? ' nav-on' : ''}`}>
                   {item.icon}
                   {item.label}
                 </NavLink>

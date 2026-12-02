@@ -47,3 +47,37 @@ Bicep compiles and lints cleanly, and the database scripts are tested against Po
 * **Container Apps reading Key Vault secrets.** The vault allows only its private endpoint and Azure trusted services. If the apps can't read their secrets, allow the Container Apps environment's outbound path, or set `publicNetworkAccess` with an IP rule.
 * **Database ownership on Azure.** The bootstrap revokes `CONNECT` from `PUBLIC` on each service database. That works if the admin owns the database, or belongs to `azure_pg_admin`, which owns databases created through ARM.
 * **Managed environment API version.** The OpenTelemetry agent settings are only in a preview API version (`2025-02-02-preview`).
+
+## Gateway rate limit for API keys
+
+The gateway limits each API key to `ApiKeys:RequestsPerMinute` requests a minute (default 600). The limiter lives **in each replica's memory**. Container Apps spreads requests across replicas, so with N replicas a key can make up to about N × 600 requests a minute.
+
+* **Staging:** the gateway runs 0–2 replicas, so the limit is at most about 1,200 a minute. That's fine.
+* **Production:** with up to 10 replicas the real limit could reach about 6,000 a minute. If the number promised to integrators matters, choose one of:
+  - set `ApiKeys__RequestsPerMinute` on the gateway to the promised limit divided by the maximum number of replicas. This is conservative: a key gets less while few replicas run;
+  - pin the gateway to one replica;
+  - move to a shared limiter (for example Azure Cache for Redis, which costs extra).
+
+Signed-in people aren't rate limited, so only API keys are affected.
+
+## Service discovery and the Health page
+
+Every service and the gateway get `services__<name>__http__0=http://<app name>` for **every** service in `infra/services.json`. That covers:
+
+* the gateway's routes;
+* service-to-service calls, such as Integration's API-key checks and Assets lookups;
+* the Tenancy Health page, which calls each service's `/health`.
+
+Every service also gets `Auth__Tenant__Authority` and its audience once `INVENTRA_TENANT_AUTHORITY` is set. Tenancy uses them to pass the caller's token on.
+
+## Outbound traffic
+
+Container Apps doesn't restrict outbound traffic today. The NSGs on the subnets only limit inbound traffic, and there is no Azure Firewall or NAT gateway. The services call these external hosts:
+
+| From | To | Why |
+|---|---|---|
+| Notifications | `https://exp.host` (Expo push service) | Field app push notifications, only when `Push__Enabled` is true |
+| Integration | Each client's webhook URLs | Signed outgoing webhooks |
+| All services | Entra sign-in metadata (`login.microsoftonline.com`, `*.ciamlogin.com`) | Token validation keys |
+
+If outbound traffic is ever locked down (Azure Firewall, or a NAT gateway with an NSG outbound rule), allow `exp.host:443` for the apps subnet. Client webhooks go to arbitrary hosts, so the Integration service would need an open outbound rule or its own egress path.

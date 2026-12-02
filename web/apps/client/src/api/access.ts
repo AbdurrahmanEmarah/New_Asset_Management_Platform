@@ -7,7 +7,7 @@
  * roles [{ id, name, kind, allSites, siteIds }], and invites and role changes send
  * roles [{ roleId, siteIds }] (field errors come under "roles").
  */
-import { createHttp, type TokenSource } from '../../../../shared/api/http';
+import { createDownload, createHttp, queryString, type FileDownload, type TokenSource } from '../../../../shared/api/http';
 import type { ThemeMode } from '../../../../shared/theme/theme';
 import type { StatusKind, UsageState } from '../../../../shared/ui';
 
@@ -33,7 +33,21 @@ export interface AccessMe {
   roles: MeRole[];
   /** Set when platform support staff are inside this company on a support pass. */
   supportSession: { passId: string; access: SupportAccess; expiresAt: string } | null;
+  /** The company's display name, default theme and logo. Optional until every Access deploy sends it. */
+  branding?: Branding;
 }
+
+export interface Branding {
+  /** customDisplayName, or the company's registered name. */
+  displayName: string;
+  customDisplayName: string | null;
+  /** For people whose own theme is "system". */
+  defaultTheme: ThemeMode;
+  /** Set when there's a logo: fetch GET /api/documents/branding/logo for a signed link. */
+  logoUrl: string | null;
+  logoRevision: number | null;
+}
+export interface BrandingInput { displayName: string | null; defaultTheme: ThemeMode }
 
 export type UserStatus = 'active' | 'invited' | 'deactivated';
 export type UserFilter = 'all' | UserStatus;
@@ -137,11 +151,21 @@ export interface AuditEntry {
 }
 
 /** subjectId: the thing the entries are about, e.g. an asset id (asked of Backend for milestone 03). */
-export interface AuditQuery { subjectId?: string; supportPassId?: string; take?: number; before?: number }
+export type ActorKind = AuditEntry['actorKind'];
+export interface AuditFilters {
+  actor?: string; actorKind?: ActorKind | null; action?: string | null; subjectType?: string | null; subjectId?: string;
+  supportPassId?: string; supportOnly?: boolean; from?: string | null; to?: string | null;
+}
+export interface AuditQuery extends AuditFilters { take?: number; before?: number }
+/** The action prefixes the audit log uses (docs/reports.md). */
+export const AUDIT_ACTION_PREFIXES = ['asset.', 'type.', 'document.', 'workorder.', 'pm_schedule.', 'meter.', 'stock.', 'part.', 'store.', 'workorder_part.', 'purchase.', 'user.', 'role.', 'site.', 'support.'];
 
 export interface AccessApi {
   audit(query: AuditQuery): Promise<AuditEntry[]>;
+  auditExport(filters: AuditFilters): Promise<FileDownload>;
   me(): Promise<AccessMe>;
+  branding(): Promise<Branding>;
+  updateBranding(body: BrandingInput): Promise<Branding>;
   savePreferences(theme: ThemeMode): Promise<AccessMe>;
   listUsers(status: UserFilter, search: string): Promise<User[]>;
   seatSummary(): Promise<SeatSummary>;
@@ -168,20 +192,16 @@ export interface AccessApi {
 
 export function createAccessApi(gatewayUrl: string, getToken: TokenSource): AccessApi {
   const request = createHttp(`${gatewayUrl.replace(/\/$/, '')}/api/access`, getToken);
+  const download = createDownload(`${gatewayUrl.replace(/\/$/, '')}/api/access`, getToken);
   const send = <T,>(method: string, path: string, body?: unknown) =>
     request<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
 
   return {
     me: () => request('/me'),
-    audit: (q) => {
-      const p = new URLSearchParams();
-      if (q.subjectId) p.set('subjectId', q.subjectId);
-      if (q.supportPassId) p.set('supportPassId', q.supportPassId);
-      if (q.take) p.set('take', String(q.take));
-      if (q.before) p.set('before', String(q.before));
-      const qs = p.toString();
-      return request(`/audit${qs ? `?${qs}` : ''}`);
-    },
+    branding: () => request('/branding'),
+    updateBranding: (body) => send('PUT', '/branding', body),
+    audit: (q) => request(`/audit${auditQuery(q)}`),
+    auditExport: (f) => download(`/audit/export.csv${auditQuery(f)}`, `audit-log-${new Date().toISOString().slice(0, 10)}.csv`),
     savePreferences: (theme) => send('PUT', '/me/preferences', { theme }),
     listUsers: (status, search) => {
       const params = new URLSearchParams();
@@ -233,4 +253,12 @@ export const PERMISSIONS = {
   manageRoles: 'roles.manage',
   manageSettings: 'settings.manage',
   viewAudit: 'audit.view',
+  viewReports: 'reports.view',
 } as const;
+
+function auditQuery(q: AuditQuery): string {
+  return queryString({
+    take: q.take, before: q.before, actor: q.actor?.trim(), actorKind: q.actorKind, action: q.action, subjectType: q.subjectType,
+    subjectId: q.subjectId, supportPassId: q.supportPassId, supportOnly: q.supportOnly, from: q.from, to: q.to,
+  });
+}

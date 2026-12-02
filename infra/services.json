@@ -1,5 +1,5 @@
 {
-  "$comment": "Deployable services and web apps. Read by infra/main.bicep, scripts/build-images.sh, scripts/web/build-site.sh and the db-tools image. Add one entry per new service; the gateway is listed separately because it has no database. \"subscribesTo\" must match each Program.cs AddInventraMessaging(subscribesTo: ...); CI checks it.",
+  "$comment": "Deployable services and web apps. Read by infra/main.bicep, scripts/build-images.sh, scripts/web/build-site.sh and the db-tools image. Add one entry per new service; the gateway is listed separately because it has no database. \"subscribesTo\" must match each Program.cs AddInventraMessaging(subscribesTo: ...); CI checks it. \"extensions\" lists PostgreSQL extensions a service's migrations create: Bicep allow-lists them (azure.extensions) and the db-bootstrap job creates them as the admin.",
   "gateway": {
     "name": "gateway",
     "project": "src/Gateway/Inventra.Gateway/Inventra.Gateway.csproj"
@@ -27,7 +27,9 @@
         "catalog",
         "assets",
         "documents",
-        "workorders"
+        "workorders",
+        "inventory",
+        "search"
       ]
     },
     {
@@ -45,7 +47,9 @@
       "subscribesTo": [
         "catalog",
         "tenancy",
-        "access"
+        "access",
+        "search",
+        "workorders"
       ]
     },
     {
@@ -63,7 +67,8 @@
       "database": "workordersdb",
       "usesBlobStorage": false,
       "subscribesTo": [
-        "assets"
+        "assets",
+        "search"
       ]
     },
     {
@@ -72,7 +77,45 @@
       "database": "notificationsdb",
       "usesBlobStorage": false,
       "subscribesTo": [
-        "workorders"
+        "workorders",
+        "inventory"
+      ]
+    },
+    {
+      "name": "inventory",
+      "project": "src/Services/Inventory/Inventra.Inventory/Inventra.Inventory.csproj",
+      "database": "inventorydb",
+      "usesBlobStorage": false,
+      "subscribesTo": [
+        "access",
+        "workorders",
+        "search"
+      ]
+    },
+    {
+      "name": "search",
+      "project": "src/Services/Search/Inventra.Search/Inventra.Search.csproj",
+      "database": "searchdb",
+      "usesBlobStorage": false,
+      "subscribesTo": [
+        "access",
+        "assets",
+        "workorders",
+        "inventory"
+      ],
+      "extensions": [
+        "unaccent"
+      ]
+    },
+    {
+      "name": "integration",
+      "project": "src/Services/Integration/Inventra.Integration/Inventra.Integration.csproj",
+      "database": "integrationdb",
+      "usesBlobStorage": false,
+      "subscribesTo": [
+        "assets",
+        "workorders",
+        "inventory"
       ]
     }
   ],

@@ -4,7 +4,9 @@ import { useDebounced, useLoad } from '../../../../shared/hooks';
 import { Button, Notice, PlusIcon, StatusPill, UsageMeter } from '../../../../shared/ui';
 import type { AssetQuery, FieldDefinition, SortKey } from '../api/assets';
 import { useAssetApis } from '../api/context';
-import { readOnlyReason, sitesWith, useMe } from '../me';
+import { readOnlyReason, readReason, sitesWith, useMe } from '../me';
+import { PERMISSIONS } from '../api/access';
+import { DownloadButtons } from './reports/ReportsPage';
 import { formatDate, formatValue, siteLabel, useLookups } from './assetFormat';
 
 const PAGE_SIZE = 25;
@@ -36,7 +38,7 @@ function useRegisterQuery() {
 }
 
 export function RegisterPage() {
-  const { assets, catalog } = useAssetApis();
+  const { assets, catalog, reports } = useAssetApis();
   const me = useMe();
   const navigate = useNavigate();
   const { query, update } = useRegisterQuery();
@@ -92,6 +94,10 @@ export function RegisterPage() {
             <UsageMeter label="Assets" used={limit.used} limit={limit.limit} state={limit.state} />
           </div>
         ) : null}
+        <DownloadButtons what="the register with these filters" label="Export" disabledReason={readReason(me, PERMISSIONS.viewReports, 'export the register')}
+          run={(f) => reports.assetsFile({ typeId: query.typeId, siteId: query.siteId, status: query.status, search: debounced, includeRetired: query.includeRetired }, f)} />
+        <Button disabledReason={readOnlyReason(me) ?? (canAdd ? null : 'You need the assets.write permission at one or more sites to import assets. Ask an Admin.')}
+          onClick={() => navigate(`/assets/import${query.typeId ? `?type=${query.typeId}` : ''}`)}>Import</Button>
         <Button variant="primary" disabledReason={newReason} onClick={() => navigate(`/assets/new${query.typeId ? `?type=${query.typeId}` : ''}`)}>
           <PlusIcon /> New asset
         </Button>

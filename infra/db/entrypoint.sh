@@ -3,7 +3,7 @@
 # (PGHOST, PGDATABASE, PGUSER, PGPASSWORD, PGSSLMODE); passwords never appear on a command line.
 #
 #   bootstrap              As the admin: create or update every service's logins and database grants.
-#                          Needs INVENTRA_DATABASES="service=database ..." and, per service,
+#                          Needs INVENTRA_DATABASES="service=database[:ext1,ext2] ..." and, per service,
 #                          PG_<SERVICE>_RUNTIME_PASSWORD and PG_<SERVICE>_MIGRATOR_PASSWORD.
 #   migrate <service>      As svc_<service>_migrator: apply that service's EF Core migrations.
 set -eu
@@ -17,7 +17,10 @@ case "${1:-}" in
     : "${INVENTRA_DATABASES:?INVENTRA_DATABASES is not set}"
     for pair in $INVENTRA_DATABASES; do
       service=${pair%%=*}
-      database=${pair#*=}
+      rest=${pair#*=}
+      database=${rest%%:*}
+      extensions=
+      case "$rest" in *:*) extensions=${rest#*:} ;; esac
       key=$(env_key "$service")
       runtime_password=$(printenv "PG_${key}_RUNTIME_PASSWORD" || true)
       migrator_password=$(printenv "PG_${key}_MIGRATOR_PASSWORD" || true)
@@ -29,6 +32,7 @@ case "${1:-}" in
       PG_RUNTIME_PASSWORD=$runtime_password PG_MIGRATOR_PASSWORD=$migrator_password \
         psql --no-psqlrc --quiet --dbname="${PGDATABASE:-postgres}" \
           -v dbname="$database" \
+          -v extensions="$extensions" \
           -v runtime_role="$(role_name "$service")" \
           -v migrator_role="$(role_name "$service")_migrator" \
           -v runtime_limit="${INVENTRA_RUNTIME_CONNECTION_LIMIT:-25}" \

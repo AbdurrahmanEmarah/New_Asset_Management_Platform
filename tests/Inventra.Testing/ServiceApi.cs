@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Wolverine;
 using Xunit;
@@ -37,6 +38,9 @@ public abstract class ServiceApi<TProgram> : IAsyncLifetime where TProgram : cla
     protected virtual Type[] ObservedHandlers => [];
 
     public PublishedEvents Events { get; } = new();
+
+    /// <summary>API keys the service accepts ("Authorization: ApiKey …"), standing in for Integration.</summary>
+    public FakeApiKeys ApiKeys { get; } = new();
     public CapturedLogs Logs { get; } = new();
     public string ConnectionString => _db!.ConnectionString;
     public IServiceProvider Services => _factory!.Services;
@@ -54,6 +58,8 @@ public abstract class ServiceApi<TProgram> : IAsyncLifetime where TProgram : cla
             b.ConfigureTestServices(s =>
             {
                 s.AddTestAuthentication().AddTestMessaging().AddTestCallers();
+                s.RemoveAll<Inventra.BuildingBlocks.Auth.IApiKeyResolver>();
+                s.AddSingleton<Inventra.BuildingBlocks.Auth.IApiKeyResolver>(ApiKeys);
                 s.AddSingleton(Events);
                 s.ConfigureWolverine(o =>
                 {
@@ -67,6 +73,9 @@ public abstract class ServiceApi<TProgram> : IAsyncLifetime where TProgram : cla
     }
 
     public HttpClient Client(TestUser? user) => _factory!.CreateClient().As(user);
+
+    /// <summary>A client that signs with an API key (see <see cref="ApiKeys"/>).</summary>
+    public HttpClient KeyClient(string key) => _factory!.CreateClient().WithApiKey(key);
 
     /// <summary>Platform staff acting under a test support pass for this client ("read" or "change").</summary>
     public HttpClient Support(Guid clientId, string access = "read")
@@ -110,23 +119,7 @@ public abstract class ServiceApi<TProgram> : IAsyncLifetime where TProgram : cla
     /// Compares /openapi/v1.json with docs/contracts/{name}.openapi.json, which the apps build against.
     /// Run the tests with INVENTRA_UPDATE_CONTRACTS=1 to refresh the file.
     /// </summary>
-    public async Task AssertContractAsync(string contract)
-    {
-        var live = Format(await Client(null).GetStringAsync("/openapi/v1.json"));
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
-        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Inventra.slnx"))) dir = dir.Parent;
-        var path = Path.Combine(dir!.FullName, "docs", "contracts", $"{contract}.openapi.json");
-        if (Environment.GetEnvironmentVariable("INVENTRA_UPDATE_CONTRACTS") == "1")
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            await File.WriteAllTextAsync(path, live);
-            return;
-        }
-
-        Assert.True(File.Exists(path), $"{path} is missing. Run the tests with INVENTRA_UPDATE_CONTRACTS=1 to create it.");
-        Assert.True(Format(await File.ReadAllTextAsync(path)) == live,
-            $"The {contract} API changed but docs/contracts/{contract}.openapi.json didn't. Run the tests with INVENTRA_UPDATE_CONTRACTS=1 and commit the file.");
-    }
+    public Task AssertContractAsync(string contract) => ContractFile.AssertAsync(Client(null), contract);
 
     /// <summary>
     /// Every table in public has tenant_id with a forced tenant_isolation policy, except the listed shared ones
@@ -165,13 +158,6 @@ public abstract class ServiceApi<TProgram> : IAsyncLifetime where TProgram : cla
         Assert.Equal(tenantTables.Concat(sharedTables).Order(), seen.Order());
     }
 
-    private static string Format(string json)
-    {
-        var node = JsonNode.Parse(json)!;
-        node.AsObject().Remove("servers");
-        return node.ToJsonString(new JsonSerializerOptions { WriteIndented = true }).ReplaceLineEndings("\n") + "\n";
-    }
-
     public async ValueTask DisposeAsync()
     {
         if (_factory is not null) await _factory.DisposeAsync();
@@ -188,4 +174,34 @@ public static class ObservedSharedEvents
     public static void Handle(Inventra.Contracts.Shared.PlatformChangeRecorded m, PublishedEvents e) => e.Add(m);
 
     public static void Handle(Inventra.Contracts.Shared.ClientLimitsRequested m, PublishedEvents e) => e.Add(m);
+}
+
+/// <summary>Compares a service's live OpenAPI document with docs/contracts/{name}.openapi.json.</summary>
+public static class ContractFile
+{
+    /// <summary>Run the tests with INVENTRA_UPDATE_CONTRACTS=1 to refresh the file.</summary>
+    public static async Task AssertAsync(HttpClient anonymous, string contract)
+    {
+        var live = Format(await anonymous.GetStringAsync("/openapi/v1.json"));
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Inventra.slnx"))) dir = dir.Parent;
+        var path = Path.Combine(dir!.FullName, "docs", "contracts", $"{contract}.openapi.json");
+        if (Environment.GetEnvironmentVariable("INVENTRA_UPDATE_CONTRACTS") == "1")
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            await File.WriteAllTextAsync(path, live);
+            return;
+        }
+
+        Assert.True(File.Exists(path), $"{path} is missing. Run the tests with INVENTRA_UPDATE_CONTRACTS=1 to create it.");
+        Assert.True(Format(await File.ReadAllTextAsync(path)) == live,
+            $"The {contract} API changed but docs/contracts/{contract}.openapi.json didn't. Run the tests with INVENTRA_UPDATE_CONTRACTS=1 and commit the file.");
+    }
+
+    private static string Format(string json)
+    {
+        var node = JsonNode.Parse(json)!;
+        node.AsObject().Remove("servers");
+        return node.ToJsonString(new JsonSerializerOptions { WriteIndented = true }).ReplaceLineEndings("\n") + "\n";
+    }
 }

@@ -27,6 +27,9 @@ public static class AuthSchemes
     public const string Bearer = "Bearer";
     public const string Platform = "Platform";
     public const string Tenant = "Tenant";
+
+    /// <summary>"Authorization: ApiKey &lt;key&gt;" (client integrations), resolved by Integration.</summary>
+    public const string ApiKey = "ApiKey";
 }
 
 /// <summary>Realm roles of the platform realm (you and your staff).</summary>
@@ -43,6 +46,9 @@ public static class PlatformPolicies
 {
     /// <summary>Any platform staff member: owner, support or billing.</summary>
     public const string Read = "platform:read";
+
+    /// <summary>Run the platform: health, failed messages (dead letters), announcements. Owner or support.</summary>
+    public const string Operate = "platform:operate";
 
     /// <summary>Create, suspend and reactivate clients: owner only.</summary>
     public const string ManageClients = "platform:clients:manage";

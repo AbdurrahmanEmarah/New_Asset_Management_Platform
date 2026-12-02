@@ -98,6 +98,33 @@ public sealed class NotificationTests(NotificationsApi api)
     }
 
     [Fact]
+    public async Task Low_stock_goes_to_the_people_who_manage_inventory_at_the_site_once_a_day()
+    {
+        var client = Guid.NewGuid();
+        var site = Guid.NewGuid();
+        var keeper = Person(client, "Sam Storekeeper", [site], "inventory.read", "inventory.manage");
+        var allSites = Person(client, "Alex Allsites", [], "inventory.manage");
+        var elsewhere = Person(client, "Far Keeper", [Guid.NewGuid()], "inventory.manage");
+        var planner = Person(client, "Pat Planner", [site], "inventory.read", "workorders.assign");
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var low = new Contracts.Inventory.StockLow(client, Guid.NewGuid(), "Main store", site, Guid.NewGuid(), "BRG-6204", "Bearing 6204", "each",
+            1, 4, 10, today, DateTimeOffset.UtcNow);
+        await api.DeliverAsync(low);
+        await api.DeliverAsync(low with { Available = 0, OccurredAt = DateTimeOffset.UtcNow.AddMinutes(5) }); // same part, store and day
+
+        var n = Assert.Single((await PageAsync(keeper)).Items);
+        Assert.Equal(("low_stock", "Low stock: BRG-6204 Bearing 6204 in Main store"), (n.Kind, n.Title));
+        Assert.Equal("1 each free, below the minimum of 4. Reorder 10 each.", n.Body);
+        Assert.Equal($"/inventory/stock?store={low.StoreId}&low=1", n.Link);
+        Assert.Single((await PageAsync(allSites)).Items);
+        Assert.Empty((await PageAsync(elsewhere)).Items);
+        Assert.Empty((await PageAsync(planner)).Items);
+
+        await api.DeliverAsync(low with { OnDate = today.AddDays(1) });
+        Assert.Equal(2, (await PageAsync(keeper)).Total);
+    }
+
+    [Fact]
     public async Task People_read_their_own_one_by_one_or_all_at_once_and_page_through_them()
     {
         var client = Guid.NewGuid();

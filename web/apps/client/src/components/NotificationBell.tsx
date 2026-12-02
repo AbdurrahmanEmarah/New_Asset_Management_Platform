@@ -141,6 +141,7 @@ export function NotificationBell() {
                   <button type="button" className={`bell-item${n.read ? '' : ' bell-unread'}`} onClick={() => void openItem(n)}>
                     <span className="bell-dot" aria-hidden="true" />
                     <span className="bell-text">
+                      {n.kind === 'low_stock' ? <span className="bell-kind">Low stock</span> : null}
                       <span className="bell-title">{n.read ? null : <span className="visually-hidden">Unread: </span>}{n.title}</span>
                       <span className="bell-body muted">{n.body}</span>
                       <span className="bell-at muted mono">{when.format(new Date(n.at))}</span>

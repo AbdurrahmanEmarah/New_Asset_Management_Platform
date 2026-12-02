@@ -1,4 +1,6 @@
 import type { Change, StatusKind } from '@/api/types';
+import type { PartChange } from '@/api/inventory';
+import { describePartChange } from './parts';
 import type { ActionOption, Priority, WorkOrder, WorkOrderChange, WorkOrderStatus } from '@/api/workorders';
 
 /** The moves a technician makes in the field. Office moves (approve, assign, close…) stay in the web app. */
@@ -145,5 +147,7 @@ export function describeWorkOrderChange(c: WorkOrderChange): string {
 
 /** One line about a queued change, for the Me screen and the offline banner. */
 export function describeChange(c: Change): string {
-  return c.kind === 'asset.photo' ? `${c.assetTag}: photo ${c.fileName}` : describeWorkOrderChange(c);
+  if (c.kind === 'asset.photo') return `${c.assetTag}: photo ${c.fileName}`;
+  if (c.kind.startsWith('part.')) return describePartChange(c as PartChange);
+  return describeWorkOrderChange(c as WorkOrderChange);
 }

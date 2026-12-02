@@ -21,10 +21,10 @@ describe('Notification bell', () => {
     await userEvent.click(button);
     expect(button).toHaveAttribute('aria-expanded', 'true');
     const items = within(panel()).getAllByRole('listitem');
-    expect(items).toHaveLength(3);
+    expect(items).toHaveLength(4);
     expect(within(items[0]!).getByText(/Unread:/)).toBeInTheDocument();
     expect(within(items[0]!).getByText(/WO-000002 was assigned to you/)).toBeInTheDocument();
-    expect(within(items[2]!).queryByText(/Unread:/)).not.toBeInTheDocument();
+    expect(within(items[3]!).queryByText(/Unread:/)).not.toBeInTheDocument();
   });
 
   it('marks one read and opens its link', async () => {

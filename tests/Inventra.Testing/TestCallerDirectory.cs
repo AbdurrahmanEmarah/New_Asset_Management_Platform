@@ -20,6 +20,7 @@ public sealed class TestCallerDirectory : ICallerDirectory
 
     public Task<CallerLookup> LookupAsync(HttpContext http, CancellationToken ct)
     {
+        if (Inventra.BuildingBlocks.Auth.ApiKeyClaims.Of(http.User) is { } key) return Task.FromResult(new CallerLookup(ApiKeyCaller.For(key), 200, null));
         if (!http.Request.Headers.TryGetValue(TestUser.Header, out var raw) || string.IsNullOrEmpty(raw))
             return Task.FromResult(CallerLookup.Refused(401, "Sign in first."));
         var user = TestUser.Decode(raw!);

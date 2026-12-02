@@ -16,7 +16,7 @@ describe('Settings › Roles & permissions', () => {
     const list = await screen.findByRole('group', { name: 'Roles' });
     const tech = within(list).getByRole('button', { name: /^Technician/ });
     expect(tech).toHaveTextContent('1 person');
-    expect(tech).toHaveTextContent('4 of 20 permissions');
+    expect(tech).toHaveTextContent('4 of 21 permissions');
     expect(within(list).getByRole('button', { name: /^Owner/ })).toHaveTextContent('All permissions');
   });
 
@@ -104,7 +104,7 @@ describe('Settings › Roles & permissions', () => {
     expect(api.copyRole).toHaveBeenCalledWith('store', 'Night storekeeper');
     expect(await screen.findByRole('heading', { name: 'Night storekeeper', level: 2 })).toBeInTheDocument();
     expect(screen.getByText('Custom')).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: /Receive and issue parts/ })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /Manage parts, stores and stock/ })).toBeChecked();
   });
 
   it('creates a new role and refuses a duplicate name', async () => {

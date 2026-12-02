@@ -9,7 +9,7 @@ namespace Inventra.Assets.Data;
 public sealed class AssetsDbContext(DbContextOptions<AssetsDbContext> options) : DbContext(options)
 {
     public const string TagIndex = "ix_assets_tenant_id_tag";
-    public static readonly string[] TenantTables = ["assets", "asset_types", "client_limits", "sites", "tag_counters", "asset_history"];
+    public static readonly string[] TenantTables = ["assets", "asset_types", "client_limits", "sites", "tag_counters", "asset_history", "asset_imports"];
 
     public DbSet<Asset> Assets => Set<Asset>();
     public DbSet<AssetTypeCopy> Types => Set<AssetTypeCopy>();
@@ -17,9 +17,22 @@ public sealed class AssetsDbContext(DbContextOptions<AssetsDbContext> options) :
     public DbSet<SiteCopy> Sites => Set<SiteCopy>();
     public DbSet<TagCounter> TagCounters => Set<TagCounter>();
     public DbSet<AssetHistoryEntry> History => Set<AssetHistoryEntry>();
+    public DbSet<AssetImport> Imports => Set<AssetImport>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.Entity<AssetImport>(e =>
+        {
+            e.ToTable("asset_imports");
+            e.HasKey(i => i.Id);
+            e.Property(i => i.FileName).HasMaxLength(200);
+            e.Property(i => i.Status).HasConversion<string>().HasMaxLength(16);
+            e.Property(i => i.CreatedByName).HasMaxLength(200);
+            e.Property(i => i.Columns).HasJsonConversion();
+            e.Property(i => i.Rows).HasJsonConversion();
+            e.Property(i => i.Version).IsRowVersion();
+        });
+
         model.Entity<AssetHistoryEntry>(e =>
         {
             e.ToTable("asset_history");
@@ -94,7 +107,8 @@ public sealed class AssetsDbContext(DbContextOptions<AssetsDbContext> options) :
     /// same type wait in turn, and a rolled-back create gives its number back. The first number of a
     /// type continues after its highest existing tag (types from before the counter existed).
     /// </summary>
-    public async Task<int> TakeTagNumberAsync(Guid tenantId, Guid typeId, CancellationToken ct)
+    /// <summary>Takes the next tag number, or the first of <paramref name="count"/> consecutive numbers (imports).</summary>
+    public async Task<int> TakeTagNumberAsync(Guid tenantId, Guid typeId, CancellationToken ct, int count = 1)
     {
         var connection = Database.GetDbConnection();
         await using var command = connection.CreateCommand();
@@ -102,10 +116,11 @@ public sealed class AssetsDbContext(DbContextOptions<AssetsDbContext> options) :
             ?? throw new InvalidOperationException("Take a tag number inside the transaction that saves the asset.");
         command.CommandText = """
             INSERT INTO tag_counters (type_id, tenant_id, next_number)
-            VALUES (@type, @tenant, (SELECT COALESCE(MAX(substring(tag FROM '([0-9]+)$')::int), 0) + 2 FROM assets WHERE type_id = @type))
-            ON CONFLICT (type_id) DO UPDATE SET next_number = tag_counters.next_number + 1
-            RETURNING next_number - 1
+            VALUES (@type, @tenant, (SELECT COALESCE(MAX(substring(tag FROM '([0-9]+)$')::int), 0) + 1 + @count FROM assets WHERE type_id = @type))
+            ON CONFLICT (type_id) DO UPDATE SET next_number = tag_counters.next_number + @count
+            RETURNING next_number - @count
             """;
+        command.Parameters.Add(new Npgsql.NpgsqlParameter("count", count));
         command.Parameters.Add(new Npgsql.NpgsqlParameter("type", typeId));
         command.Parameters.Add(new Npgsql.NpgsqlParameter("tenant", tenantId));
         return Convert.ToInt32(await command.ExecuteScalarAsync(ct), System.Globalization.CultureInfo.InvariantCulture);

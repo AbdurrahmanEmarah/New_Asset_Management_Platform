@@ -43,6 +43,7 @@ public sealed class WorkOrdersDbContext(DbContextOptions<WorkOrdersDbContext> op
             e.Property(w => w.Checklist).HasJsonConversion();
             e.Property(w => w.Notes).HasJsonConversion();
             e.Property(w => w.Labour).HasJsonConversion();
+            e.Property(w => w.History).HasJsonConversion();
             e.Ignore(w => w.LabourMinutes);
             e.Ignore(w => w.IsOpen);
             e.HasIndex(w => new { w.TenantId, w.Number }).IsUnique();
@@ -61,6 +62,7 @@ public sealed class WorkOrdersDbContext(DbContextOptions<WorkOrdersDbContext> op
             e.HasKey(a => a.AssetId);
             e.Property(a => a.Tag).HasMaxLength(20);
             e.Property(a => a.Name).HasMaxLength(160);
+            e.Property(a => a.TypeName).HasMaxLength(120);
             e.HasIndex(a => new { a.TenantId, a.TypeId, a.SiteId });
         });
 
@@ -124,12 +126,13 @@ public sealed class WorkOrdersDbContext(DbContextOptions<WorkOrdersDbContext> op
     /// news (an earlier changedAt) never overwrites newer. True when this news was applied.
     /// </summary>
     public async Task<bool> UpsertAssetAsync(Guid tenantId, Guid assetId, string tag, string name, Guid typeId, Guid? siteId, bool retired,
-        DateTimeOffset at, CancellationToken ct) =>
+        DateTimeOffset at, CancellationToken ct, string typeName = "") =>
         await Database.ExecuteSqlAsync($"""
-            INSERT INTO assets (asset_id, tenant_id, tag, name, type_id, site_id, retired, changed_at)
-            VALUES ({assetId}, {tenantId}, {tag}, {name}, {typeId}, {siteId}, {retired}, {at})
+            INSERT INTO assets (asset_id, tenant_id, tag, name, type_id, type_name, site_id, retired, changed_at)
+            VALUES ({assetId}, {tenantId}, {tag}, {name}, {typeId}, {typeName}, {siteId}, {retired}, {at})
             ON CONFLICT (asset_id) DO UPDATE SET
-                tag = excluded.tag, name = excluded.name, type_id = excluded.type_id, site_id = excluded.site_id,
+                tag = excluded.tag, name = excluded.name, type_id = excluded.type_id,
+                type_name = CASE WHEN excluded.type_name = '' THEN assets.type_name ELSE excluded.type_name END, site_id = excluded.site_id,
                 retired = excluded.retired, changed_at = excluded.changed_at
             WHERE assets.changed_at <= excluded.changed_at
             """, ct) == 1;

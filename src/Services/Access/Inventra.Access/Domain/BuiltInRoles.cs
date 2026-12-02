@@ -27,7 +27,7 @@ public static class BuiltInRoles
         new(Technician, "Technician", "Does the work, mostly in the field app: sees their own jobs, records readings and completes them.",
             [AssetsRead, WorkOrdersRead, WorkOrdersRequest, WorkOrdersComplete, InventoryRead]),
         new(Storekeeper, "Storekeeper", "Looks after parts: receives deliveries, issues parts to jobs and keeps stock counts right.",
-            [AssetsRead, WorkOrdersRead, InventoryRead, InventoryWrite]),
+            [AssetsRead, WorkOrdersRead, InventoryRead, InventoryManage]),
         new(Requester, "Requester", "Anyone who reports a fault. They can see assets, raise a request and follow their own requests, nothing more.",
             [AssetsRead, WorkOrdersRead, WorkOrdersRequest]),
         new(Viewer, "Viewer / Auditor", "Read-only access to the register, work history, reports and the audit log.",

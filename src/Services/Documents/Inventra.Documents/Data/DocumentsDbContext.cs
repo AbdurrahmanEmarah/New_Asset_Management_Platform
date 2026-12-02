@@ -6,10 +6,11 @@ namespace Inventra.Documents.Data;
 /// <summary>Documents' database. Every table has tenant_id and a forced row-level security policy.</summary>
 public sealed class DocumentsDbContext(DbContextOptions<DocumentsDbContext> options) : DbContext(options)
 {
-    public static readonly string[] TenantTables = ["documents", "storage_limits"];
+    public static readonly string[] TenantTables = ["documents", "storage_limits", "branding_logos"];
 
     public DbSet<Document> Documents => Set<Document>();
     public DbSet<StorageLimit> Limits => Set<StorageLimit>();
+    public DbSet<BrandingLogo> Logos => Set<BrandingLogo>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -29,6 +30,16 @@ public sealed class DocumentsDbContext(DbContextOptions<DocumentsDbContext> opti
         {
             e.ToTable("storage_limits");
             e.HasKey(l => l.TenantId);
+        });
+
+        model.Entity<BrandingLogo>(e =>
+        {
+            e.ToTable("branding_logos");
+            e.HasKey(l => l.TenantId);
+            e.Property(l => l.BlobName).HasMaxLength(120);
+            e.Property(l => l.ContentType).HasMaxLength(64);
+            e.Property(l => l.UploadedByName).HasMaxLength(200);
+            e.Property<uint>("Version").IsRowVersion();
         });
     }
 }

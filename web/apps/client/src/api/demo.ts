@@ -5,8 +5,9 @@
  * Its data matches the Roles mockup on the design canvas.
  */
 import { ApiError } from '../../../../shared/api/http';
+import { brandingOf, createDemoBranding, type DemoBranding } from './demoBranding';
 import type {
-  AccessApi, AuditEntry, AccessMe, AssignmentInput, InvitationLink, NewInvite, PermissionArea, Role, RoleInput, Site, SiteInput, SupportPass, User,
+  AccessApi, AuditEntry, AuditFilters, AccessMe, AssignmentInput, InvitationLink, NewInvite, PermissionArea, Role, RoleInput, Site, SiteInput, SupportPass, User,
 } from './access';
 
 const invalid = (errors: Record<string, string[]>) => new ApiError(400, 'Fix the highlighted fields and try again.', errors);
@@ -22,7 +23,8 @@ export const CATALOG: PermissionArea[] = [
   { key: 'maintenance', title: 'Maintenance', permissions: [
     { key: 'pm.manage', label: 'Manage preventive schedules' }, { key: 'checklists.manage', label: 'Edit inspection checklists' }] },
   { key: 'inventory', title: 'Inventory', permissions: [
-    { key: 'inventory.read', label: 'View parts and stock' }, { key: 'inventory.write', label: 'Receive and issue parts' }] },
+    { key: 'inventory.read', label: 'View parts and stock' }, { key: 'inventory.manage', label: 'Manage parts, stores and stock' },
+    { key: 'purchasing.approve', label: 'Approve purchase requests' }] },
   { key: 'reports', title: 'Reports & audit', permissions: [
     { key: 'reports.view', label: 'View reports' }, { key: 'audit.view', label: 'View the audit log' }] },
   { key: 'administration', title: 'Administration', permissions: [
@@ -51,11 +53,11 @@ const ROLE_SEEDS: StoredRole[] = [
   builtIn('admin', 'Admin', ALL_PERMISSIONS, 'Runs the workspace: users, roles, sites, asset types, modules and integrations.'),
   builtIn('assetmgr', 'Asset Manager', ['assets.read', 'assets.write', 'assets.transfer', 'assets.dispose', 'workorders.read', 'inventory.read', 'reports.view'],
     'Owns the asset register: adds, edits, moves and retires assets.'),
-  builtIn('planner', 'Maintenance Planner', ['assets.read', 'workorders.read', 'workorders.request', 'workorders.approve', 'workorders.assign', 'workorders.complete', 'workorders.close', 'pm.manage', 'checklists.manage', 'inventory.read', 'reports.view'],
+  builtIn('planner', 'Maintenance Planner', ['assets.read', 'workorders.read', 'workorders.request', 'workorders.approve', 'workorders.assign', 'workorders.complete', 'workorders.close', 'pm.manage', 'checklists.manage', 'inventory.read', 'purchasing.approve', 'reports.view'],
     'Plans the work: raises and assigns work orders and keeps preventive schedules up to date.'),
   builtIn('tech', 'Technician', ['assets.read', 'workorders.read', 'workorders.complete', 'inventory.read'],
     'Does the work, mostly in the field app: sees their own jobs, records readings and completes them.'),
-  builtIn('store', 'Storekeeper', ['assets.read', 'workorders.read', 'inventory.read', 'inventory.write'],
+  builtIn('store', 'Storekeeper', ['assets.read', 'workorders.read', 'inventory.read', 'inventory.manage'],
     'Looks after parts: receives deliveries, issues parts to jobs and keeps stock counts right.'),
   builtIn('req', 'Requester', ['assets.read', 'workorders.request'], 'Anyone who reports a fault. They can see assets and raise a request, nothing more.'),
   builtIn('viewer', 'Viewer / Auditor', ['assets.read', 'workorders.read', 'inventory.read', 'reports.view', 'audit.view'],
@@ -92,12 +94,33 @@ const PASS_SEEDS: SupportPass[] = [
 ];
 
 const AUDIT_SEEDS: AuditEntry[] = [
+  { id: 12, at: '2026-11-28T15:10:00Z', actorName: 'Mona Haddad', actorKind: 'user', action: 'purchase.approved', targetType: 'purchase_request', targetId: 'pr3', details: 'Approved PR-000003 (620.00)', supportPassId: null },
+  { id: 11, at: '2026-11-28T11:00:00Z', actorName: 'Sara Nasser', actorKind: 'user', action: 'stock.received', targetType: 'part', targetId: 'p1', details: 'Received 30 each of FLT-2020 into HQ main store', supportPassId: null },
+  { id: 10, at: '2026-11-27T09:30:00Z', actorName: 'Yusuf Rahman', actorKind: 'user', action: 'workorder.completed', targetType: 'work_order', targetId: 'wo5', details: 'Completed WO-000005 Replace thermostat', supportPassId: null },
+  { id: 9, at: '2026-11-26T08:00:00Z', actorName: 'System', actorKind: 'system', action: 'workorder.generated', targetType: 'work_order', targetId: 'wo3', details: 'Raised WO-000003 from schedule Quarterly chiller service', supportPassId: null },
+  { id: 8, at: '2026-11-24T14:00:00Z', actorName: 'Mona Haddad', actorKind: 'user', action: 'role.updated', targetType: 'role', targetId: 'planner', details: 'Maintenance Planner: added purchasing.approve', supportPassId: null },
+  { id: 7, at: '2026-11-22T10:00:00Z', actorName: 'Mona Haddad', actorKind: 'user', action: 'user.invited', targetType: 'user', targetId: 'u-sara', details: 'Invited sara@gulf-fm.example as Storekeeper', supportPassId: null },
+  { id: 6, at: '2026-11-21T09:00:00Z', actorName: 'Platform support', actorKind: 'platform', action: 'support.pass_used', targetType: 'support_pass', targetId: 'p1', details: 'Opened the workspace (Ticket #4182)', supportPassId: 'p1' },
+  { id: 5, at: '2026-11-20T12:00:00Z', actorName: 'Omar Fathi', actorKind: 'user', action: 'site.updated', targetType: 'site', targetId: 'yard', details: 'Plant yard: no longer in use', supportPassId: null },
+  { id: 4, at: '2026-11-20T10:00:00Z', actorName: 'Omar Fathi', actorKind: 'user', action: 'type.updated', targetType: 'asset_type', targetId: 't-hvac', details: 'HVAC unit: added field Refrigerant', supportPassId: null },
   { id: 3, at: '2026-11-20T09:00:00Z', actorName: 'Sara Nasser', actorKind: 'user', action: 'asset.updated', targetType: 'asset', targetId: 'a1', details: 'Status: Service due → In service', supportPassId: null },
   { id: 2, at: '2026-11-12T10:30:00Z', actorName: 'Support Agent', actorKind: 'support', action: 'asset.viewed', targetType: 'asset', targetId: 'a1', details: 'Viewed during support pass (Ticket #4182)', supportPassId: 'p1' },
   { id: 1, at: '2026-10-10T09:00:00Z', actorName: 'Omar Fathi', actorKind: 'user', action: 'asset.created', targetType: 'asset', targetId: 'a1', details: 'Created HVAC-000417 Chiller CH-2', supportPassId: null },
 ];
 
+/** The audit seeds a query matches, newest first (the same filters as GET /audit). */
+export function filterAudit(entries: AuditEntry[], q: AuditFilters): AuditEntry[] {
+  const actor = q.actor?.trim().toLowerCase();
+  return entries.filter((e) =>
+    (!actor || e.actorName.toLowerCase().includes(actor)) && (!q.actorKind || e.actorKind === q.actorKind) && (!q.action || e.action.startsWith(q.action))
+    && (!q.subjectType || e.targetType === q.subjectType) && (!q.subjectId || e.targetId === q.subjectId)
+    && (!q.supportPassId || e.supportPassId === q.supportPassId) && (!q.supportOnly || e.supportPassId !== null)
+    && (!q.from || e.at.slice(0, 10) >= q.from) && (!q.to || e.at.slice(0, 10) <= q.to));
+}
+
 export interface DemoOptions {
+  /** Shared with the Documents fake, so a logo uploaded there shows in /me. */
+  branding?: DemoBranding;
   meId?: string;
   /** Permissions removed from the signed-in person, to try the read-only screens. */
   withoutPermissions?: string[];
@@ -108,6 +131,7 @@ export interface DemoOptions {
 const clone = <T,>(v: T): T => structuredClone(v);
 
 export function createDemoAccessApi(options: DemoOptions = {}): AccessApi {
+  const brand = options.branding ?? createDemoBranding();
   const meId = options.meId ?? 'u-mona';
   const seatLimit = options.seatLimit ?? 25;
   const now = options.now ?? (() => new Date());
@@ -199,12 +223,25 @@ export function createDemoAccessApi(options: DemoOptions = {}): AccessApi {
     const removed = new Set(options.withoutPermissions ?? []);
     const mine = u.roles.map((a) => ({ ...assigned(a), permissions: [...roles.find((x) => x.id === a.roleId)!.permissions] }));
     const permissions = [...new Set(mine.flatMap((g) => g.permissions))].filter((p) => !removed.has(p));
-    return { userId: u.id, name: u.name, email: u.email, theme, company: { id: 'c1', name: 'Gulf Facilities Co.', slug: 'gulf-fm' }, isOwner: isOwner(u), permissions, roles: mine, supportSession: null };
+    return { userId: u.id, name: u.name, email: u.email, theme, company: { id: 'c1', name: 'Gulf Facilities Co.', slug: 'gulf-fm' }, isOwner: isOwner(u), permissions, roles: mine, supportSession: null, branding: brandingOf(brand, 'Gulf Facilities Co.') };
   }
 
   return {
     me: buildMe,
-    audit: async (q) => AUDIT_SEEDS.filter((e) => (!q.subjectId || e.targetId === q.subjectId) && (!q.supportPassId || e.supportPassId === q.supportPassId)).slice(0, q.take ?? 50),
+    audit: async (q) => filterAudit(AUDIT_SEEDS, q).filter((e) => !q.before || e.id < q.before).slice(0, q.take ?? 50),
+    auditExport: async (f) => {
+      const rows = filterAudit(AUDIT_SEEDS, f).map((e) => [e.at, e.actorName, e.actorKind, e.action, e.targetType ?? '', e.targetId ?? '', `"${e.details.replace(/"/g, '""')}"`].join(','));
+      return { blob: new Blob([['at,actor,kind,action,subject type,subject id,details', ...rows].join('\n')], { type: 'text/csv' }), fileName: 'audit-log.csv' };
+    },
+    branding: async () => brandingOf(brand, 'Gulf Facilities Co.'),
+    updateBranding: async (body) => {
+      if (!isOwner(me())) throw new ApiError(403, 'Only the Owner can change the company profile.');
+      const name = body.displayName?.trim() || null;
+      if (name && name.length > 80) throw new ApiError(400, 'Fix the highlighted fields and try again.', { displayName: ['Use 80 characters or fewer.'] });
+      brand.customDisplayName = name;
+      brand.defaultTheme = body.defaultTheme;
+      return brandingOf(brand, 'Gulf Facilities Co.');
+    },
     savePreferences: async (t) => {
       theme = t;
       return buildMe();

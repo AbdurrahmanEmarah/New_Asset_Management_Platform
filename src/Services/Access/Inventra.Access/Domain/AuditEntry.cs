@@ -10,6 +10,8 @@ public enum ActorKind
     Platform,
     /// <summary>Inventra itself, for example when a client is set up.</summary>
     System,
+    /// <summary>A client's integration, through one of its API keys.</summary>
+    ApiKey,
 }
 
 /// <summary>One entry in a client's own audit log. Written in the same transaction as the change.</summary>
@@ -53,6 +55,7 @@ public sealed class AuditEntry
 public static class AccessAuditActions
 {
     public const string ClientProvisioned = "client.provisioned";
+    public const string BrandingChanged = "branding.changed";
     public const string ClientSuspended = "client.suspended";
     public const string ClientReactivated = "client.reactivated";
     public const string PlanChanged = "client.plan_changed";

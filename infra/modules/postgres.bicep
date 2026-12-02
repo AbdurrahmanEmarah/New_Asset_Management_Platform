@@ -16,6 +16,9 @@ param administratorLogin string
 param administratorPassword string
 
 param databases array
+
+@description('Extensions the services need (lowercase names). Allow-listed in azure.extensions, which Azure requires before CREATE EXTENSION.')
+param extensions array = []
 param skuName string
 param skuTier string
 param storageSizeGB int
@@ -54,13 +57,22 @@ resource secureTransport 'Microsoft.DBforPostgreSQL/flexibleServers/configuratio
   properties: { value: 'on', source: 'user-override' }
 }
 
+// Azure only lets allow-listed extensions be created. Bicep owns this parameter: add extensions to a
+// service's "extensions" in services.json, not in the portal (a portal-only value would be overwritten).
+resource allowedExtensions 'Microsoft.DBforPostgreSQL/flexibleServers/configurations@2024-08-01' = if (!empty(extensions)) {
+  parent: server
+  name: 'azure.extensions'
+  properties: { value: toUpper(join(extensions, ',')), source: 'user-override' }
+  dependsOn: [secureTransport] // One server change at a time.
+}
+
 @batchSize(1) // The server accepts one change at a time.
 resource dbs 'Microsoft.DBforPostgreSQL/flexibleServers/databases@2024-08-01' = [
   for db in databases: {
     parent: server
     name: db
     properties: { charset: 'UTF8', collation: 'en_US.utf8' }
-    dependsOn: [secureTransport]
+    dependsOn: [secureTransport, allowedExtensions]
   }
 ]
 

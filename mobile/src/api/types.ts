@@ -1,3 +1,4 @@
+import type { PartChange } from './inventory';
 import type { WorkOrderChange } from './workorders';
 
 export type StatusKind = 'ok' | 'warn' | 'fault' | 'info' | 'none';
@@ -16,9 +17,9 @@ export type AssetPhotoChange = {
 };
 
 /** Anything the offline queue can hold. */
-export type Change = WorkOrderChange | AssetPhotoChange;
+export type Change = WorkOrderChange | PartChange | AssetPhotoChange;
 
-/** The work order a change belongs to; later changes to the same job wait behind a refused one. */
+/** The work order a change belongs to (its own moves and its parts); later changes to the same job wait behind a refused one. */
 export function workOrderOf(change: Change): string | null {
   return change.kind === 'asset.photo' ? null : change.workOrderId;
 }

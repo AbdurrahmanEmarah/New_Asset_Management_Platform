@@ -15,22 +15,20 @@ describe('Client shell', () => {
     expect(within(main).getByRole('link', { name: 'Dashboard' })).toHaveClass('top-on');
   });
 
-  it('marks parts not built yet as Soon and says when they arrive', async () => {
+  it('links every main area, and marks settings not built yet as Soon', async () => {
     renderWorkspace('/settings/users');
     const main = await screen.findByRole('navigation', { name: 'Main' });
-    for (const label of ['Inventory', 'Reports']) {
-      expect(within(main).getByRole('link', { name: 'Work orders' })).toBeInTheDocument();
-      expect(within(main).getByRole('link', { name: 'Assets' })).toBeInTheDocument();
-      const item = within(main).getByText(label).closest('.top')!;
-      expect(item).toHaveAttribute('aria-disabled', 'true');
-      expect(item).toHaveTextContent('Soon');
+    for (const [label, href] of [['Dashboard', '/dashboard'], ['Assets', '/assets'], ['Work orders', '/work-orders'], ['Inventory', '/inventory'], ['Reports', '/reports'], ['Settings', '/settings']]) {
+      expect(within(main).getByRole('link', { name: label })).toHaveAttribute('href', href);
     }
-    expect(within(main).getByText('Inventory').closest('.top')).toHaveTextContent('Inventory arrives in phase 3.');
+    expect(within(main).queryByText('Soon')).not.toBeInTheDocument();
     const settings = screen.getByRole('navigation', { name: 'Settings' });
-    expect(within(settings).getByText('Company profile').closest('.sidelink')).toHaveAttribute('aria-disabled', 'true');
+    expect(within(settings).getByText('Modules').closest('.sidelink')).toHaveAttribute('aria-disabled', 'true');
+    expect(within(settings).getByRole('link', { name: 'Company profile' })).toHaveAttribute('href', '/settings/company');
     expect(within(settings).getByRole('link', { name: 'Roles & permissions' })).toBeInTheDocument();
     expect(within(settings).getByRole('link', { name: 'Sites' })).toBeInTheDocument();
     expect(within(settings).getByRole('link', { name: 'Support access' })).toBeInTheDocument();
+    expect(within(settings).getByRole('link', { name: 'Audit log' })).toHaveAttribute('href', '/settings/audit');
   });
 
   it('has a user menu with the theme switch and sign out', async () => {

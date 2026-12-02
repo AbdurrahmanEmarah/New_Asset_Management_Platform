@@ -6,14 +6,16 @@ import {
   PublicSans_800ExtraBold,
 } from '@expo-google-fonts/public-sans';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useMemo, type ReactNode } from 'react';
 import { AuthProvider, useAuth } from '@/auth/AuthProvider';
+import { PushProvider } from '@/notifications/PushProvider';
 import { OfflineProvider } from '@/offline/OfflineProvider';
 import { createSender } from '@/offline/send';
 import { ThemeProvider, useTheme } from '@/theme/ThemeProvider';
+import { CrashScreen } from '@/ui/CrashScreen';
 
 export default function RootLayout() {
   // If the fonts fail to load the app still runs, in the system font.
@@ -29,9 +31,11 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <ThemeProvider>
         <AuthProvider>
-          <SignedInQueue>
-            <RootStack />
-          </SignedInQueue>
+          <PushProvider>
+            <SignedInQueue>
+              <RootStack />
+            </SignedInQueue>
+          </PushProvider>
         </AuthProvider>
       </ThemeProvider>
     </SafeAreaProvider>
@@ -39,9 +43,14 @@ export default function RootLayout() {
 }
 
 /** The offline queue sends with the signed-in person's APIs (sample APIs in demo mode). */
+/** A screen that crashes shows this instead of a blank app; Restart renders it again. */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return <CrashScreen error={error} onRestart={() => void retry()} />;
+}
+
 function SignedInQueue({ children }: { children: ReactNode }) {
-  const { assets, workorders } = useAuth();
-  const send = useMemo(() => createSender({ workorders, assets }), [assets, workorders]);
+  const { assets, workorders, inventory } = useAuth();
+  const send = useMemo(() => createSender({ workorders, assets, inventory }), [assets, workorders, inventory]);
   return <OfflineProvider send={send}>{children}</OfflineProvider>;
 }
 
@@ -58,6 +67,8 @@ function RootStack() {
           <Stack.Screen name="job/[id]/index" />
           <Stack.Screen name="job/[id]/complete" />
           <Stack.Screen name="asset/[id]" />
+          <Stack.Screen name="part/[id]" />
+          <Stack.Screen name="about" />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" />

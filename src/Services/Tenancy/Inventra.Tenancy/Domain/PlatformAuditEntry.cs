@@ -36,4 +36,17 @@ public static class AuditActions
     public const string SupportPassStarted = "support.pass_started";
     public const string SupportPassEnded = "support.pass_ended";
     public const string OwnerInvitationReissued = "client.owner_invitation_reissued";
+
+    public const string AnnouncementCreated = "announcement.created";
+    public const string AnnouncementChanged = "announcement.changed";
+    public const string AnnouncementDeleted = "announcement.deleted";
+
+    public const string InvoiceCreated = "invoice.created";
+    public const string InvoiceChanged = "invoice.changed";
+    public const string InvoiceDeleted = "invoice.deleted";
+    public const string InvoiceSent = "invoice.sent";
+    public const string InvoicePaid = "invoice.paid";
+
+    public const string DeadLetterReplayed = "dead_letter.replayed";
+    public const string DeadLetterDiscarded = "dead_letter.discarded";
 }

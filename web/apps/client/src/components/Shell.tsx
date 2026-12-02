@@ -1,16 +1,21 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { NavLink } from 'react-router';
 import { initials } from '../../../../shared/errors';
-import { Button, LogoMark, Notice, ThemeSwitch } from '../../../../shared/ui';
+import { Button, Notice, ThemeSwitch } from '../../../../shared/ui';
 import type { ThemeMode } from '../../../../shared/theme/theme';
 import { ACCESS_LABELS } from '../api/access';
 import { useApi } from '../api/context';
-import { useMe } from '../me';
+import { canSee, useMe } from '../me';
+import { GlobalSearch } from './GlobalSearch';
+import { AnnouncementBanner } from './AnnouncementBanner';
+import { CompanyBrand } from './CompanyBrand';
 import { NotificationBell } from './NotificationBell';
 
 interface TopItem {
   label: string;
   to?: string;
+  /** Shown only to people who hold this permission (or support staff on a pass). */
+  permission?: string;
   /** Shown for parts not built yet, so nothing looks broken. */
   comingIn?: string;
 }
@@ -19,8 +24,8 @@ export const MAIN_NAV: TopItem[] = [
   { label: 'Dashboard', to: '/dashboard' },
   { label: 'Assets', to: '/assets' },
   { label: 'Work orders', to: '/work-orders' },
-  { label: 'Inventory', comingIn: 'Inventory arrives in phase 3.' },
-  { label: 'Reports', comingIn: 'Reports arrive in phase 5.' },
+  { label: 'Inventory', to: '/inventory' },
+  { label: 'Reports', to: '/reports', permission: 'reports.view' },
   { label: 'Settings', to: '/settings' },
 ];
 
@@ -31,12 +36,9 @@ export function Shell({ children, onSignOut }: { children: ReactNode; onSignOut:
   return (
     <div className="app">
       <header className="topbar">
-        <div className="topbar-brand">
-          <LogoMark size={26} fill="var(--text)" />
-          <span className="topbar-company">{me.company.name}</span>
-        </div>
+        <CompanyBrand />
         <nav aria-label="Main" className="topnav">
-          {MAIN_NAV.map((item) =>
+          {MAIN_NAV.filter((item) => canSee(me, item.permission)).map((item) =>
             item.to ? (
               <NavLink key={item.label} to={item.to} className={({ isActive }) => `top${isActive ? ' top-on' : ''}`}>{item.label}</NavLink>
             ) : (
@@ -48,9 +50,11 @@ export function Shell({ children, onSignOut }: { children: ReactNode; onSignOut:
             ),
           )}
         </nav>
+        <GlobalSearch />
         <NotificationBell />
         <UserMenu onSignOut={onSignOut} />
       </header>
+      <AnnouncementBanner />
       {me.supportSession ? (
         <div className="support-banner">
           <Notice kind="warn">

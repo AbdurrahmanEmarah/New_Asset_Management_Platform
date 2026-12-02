@@ -15,7 +15,7 @@ builder.AddServiceDefaults();
 builder.AddInventraAuthentication();
 builder.AddTenantDatabase<AccessDbContext>("accessdb");
 builder.AddInventraMessaging("access", "accessdb", typeof(Program).Assembly,
-    publishesNamespaceOf: typeof(ClientUsersCounted), subscribesTo: ["tenancy", "catalog", "assets", "documents", "workorders"]);
+    publishesNamespaceOf: typeof(ClientUsersCounted), subscribesTo: ["tenancy", "catalog", "assets", "documents", "workorders", "inventory", "search"]);
 
 builder.Services.AddOpenApi();
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.SnakeCaseLower)));
@@ -40,6 +40,7 @@ app.UseAuthorization();
 
 app.MapOpenApi().AllowAnonymous();
 app.MapDefaultEndpoints();
+app.MapDeadLetterEndpoints();
 
 // Members of a client (and platform staff with a support pass).
 app.MapGroup("/").RequireClientAccess()

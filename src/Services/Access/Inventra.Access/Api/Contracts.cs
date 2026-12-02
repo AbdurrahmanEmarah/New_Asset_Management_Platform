@@ -54,7 +54,24 @@ public sealed record MeResponse(
     bool IsOwner,
     IReadOnlyList<string> Permissions,
     IReadOnlyList<MeRole> Roles,
-    SupportSessionResponse? SupportSession);
+    SupportSessionResponse? SupportSession,
+    BrandingResponse Branding);
+
+/// <summary>
+/// How the client apps look for this company. DisplayName: shown in the header (falls back to the company name).
+/// DefaultTheme: for people whose own theme is "system". LogoUrl: GET it (through the gateway, with the token) for a signed
+/// image link; null when there's no logo. LogoRevision changes with each new logo.
+/// </summary>
+public sealed record BrandingResponse(string DisplayName, string? CustomDisplayName, ThemePreference DefaultTheme, string? LogoUrl, int? LogoRevision)
+{
+    public const string LogoPath = "/api/documents/branding/logo";
+
+    public static BrandingResponse From(ClientAccount c) =>
+        new(c.DisplayName ?? c.Name, c.DisplayName, c.DefaultTheme, c.LogoRevision is { } r ? $"{LogoPath}?v={r}" : null, c.LogoRevision);
+}
+
+/// <summary>DisplayName: empty to show the company name. DefaultTheme: system, light or dark.</summary>
+public sealed record BrandingRequest(string? DisplayName, string? DefaultTheme);
 
 public sealed record PermissionResponse(string Key, string Label);
 

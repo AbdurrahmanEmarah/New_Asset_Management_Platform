@@ -90,11 +90,18 @@ public static class WorkOrderCompletedHandler
 /// <summary>Another service (Work Orders) needs a copy of every asset of the client, once, for clients from before it existed.</summary>
 public static class AssetsRequestedHandler
 {
-    public static async Task Handle(AssetsRequested m, AssetsDbContext db, ITenantContext tenant, Wolverine.EntityFrameworkCore.IDbContextOutbox<AssetsDbContext> outbox, CancellationToken ct)
+    public static Task Handle(AssetsRequested m, AssetsDbContext db, ITenantContext tenant, Wolverine.EntityFrameworkCore.IDbContextOutbox<AssetsDbContext> outbox, CancellationToken ct) =>
+        ResendAsync(m.ClientId, db, tenant, outbox, ct);
+
+    /// <summary>The same for Search's first index of the client.</summary>
+    public static Task Handle(Contracts.Search.SearchIndexRequested m, AssetsDbContext db, ITenantContext tenant, Wolverine.EntityFrameworkCore.IDbContextOutbox<AssetsDbContext> outbox, CancellationToken ct) =>
+        ResendAsync(m.ClientId, db, tenant, outbox, ct);
+
+    private static async Task ResendAsync(Guid clientId, AssetsDbContext db, ITenantContext tenant, Wolverine.EntityFrameworkCore.IDbContextOutbox<AssetsDbContext> outbox, CancellationToken ct)
     {
-        await tenant.UseAsync(m.ClientId, ct);
-        var assets = await db.Assets.AsNoTracking().ToListAsync(ct);
-        foreach (var a in assets) await outbox.PublishAsync(a.Changed());
+        await tenant.UseAsync(clientId, ct);
+        var types = await db.Types.AsNoTracking().ToDictionaryAsync(t => t.TypeId, t => t.Name, ct);
+        foreach (var a in await db.Assets.AsNoTracking().ToListAsync(ct)) await outbox.PublishAsync(a.Changed(types.GetValueOrDefault(a.TypeId, "")));
         await outbox.SaveChangesAndFlushMessagesAsync(ct);
     }
 }

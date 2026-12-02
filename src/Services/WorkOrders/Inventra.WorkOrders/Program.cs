@@ -15,7 +15,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.AddInventraAuthentication();
 builder.AddTenantDatabase<WorkOrdersDbContext>("workordersdb");
-builder.AddInventraMessaging("workorders", "workordersdb", typeof(Program).Assembly, publishesNamespaceOf: typeof(WorkOrderCompleted), subscribesTo: ["assets"]);
+builder.AddInventraMessaging("workorders", "workordersdb", typeof(Program).Assembly, publishesNamespaceOf: typeof(WorkOrderCompleted), subscribesTo: ["assets", "search"]);
 builder.AddClientAccess("workorders");
 builder.Services.AddHttpClient<IPeopleDirectory, AccessPeopleDirectory>(c =>
     c.BaseAddress = new Uri(builder.Configuration["Services:Access:Url"] ?? "https+http://access"));
@@ -39,7 +39,8 @@ app.UseAuthorization();
 
 app.MapOpenApi().AllowAnonymous();
 app.MapDefaultEndpoints();
-app.MapGroup("/").RequireClientAccess().MapWorkOrderEndpoints().MapScheduleEndpoints();
+app.MapDeadLetterEndpoints();
+app.MapGroup("/").RequireClientAccess().MapWorkOrderEndpoints().MapScheduleEndpoints().MapReportEndpoints();
 
 app.Run();
 

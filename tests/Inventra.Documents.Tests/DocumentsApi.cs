@@ -57,8 +57,8 @@ public sealed class MemoryFileStore : IFileStore
         return Task.CompletedTask;
     }
 
-    public Task<Uri> DownloadLinkAsync(string name, string fileName, TimeSpan lifetime, CancellationToken ct) =>
-        Task.FromResult(new Uri($"memory://{name}?file={Uri.EscapeDataString(fileName)}"));
+    public Task<Uri> DownloadLinkAsync(string name, string? fileName, TimeSpan lifetime, CancellationToken ct) =>
+        Task.FromResult(new Uri(fileName is null ? $"memory://{name}" : $"memory://{name}?file={Uri.EscapeDataString(fileName)}"));
 }
 
 /// <summary>Stands in for Assets: assets registered here are visible; Hidden ones answer like an asset at another site.</summary>
@@ -81,4 +81,6 @@ public sealed class FakeAssets : IAssetLookup
 public static class ObservedDocumentEvents
 {
     public static void Handle(ClientStorageCounted m, PublishedEvents e) => e.Add(m);
+
+    public static void Handle(BrandingLogoChanged m, PublishedEvents e) => e.Add(m);
 }

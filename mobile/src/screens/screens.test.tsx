@@ -11,6 +11,7 @@ import { AssetScreen } from './AssetScreen';
 import { CompleteJobScreen } from './CompleteJobScreen';
 import { JobDetailScreen } from './JobDetailScreen';
 import { MyJobsScreen } from './MyJobsScreen';
+import { PartScreen } from './PartScreen';
 import { ScanScreen } from './ScanScreen';
 
 let mockCanReport = true;
@@ -21,6 +22,7 @@ jest.mock('@/auth/AuthProvider', () => {
       session: { status: 'signed-in', demo: false },
       assets: holder.assets,
       workorders: holder.current,
+      inventory: holder.inventory,
       canReportFaults: mockCanReport,
     }),
   };
@@ -61,7 +63,7 @@ beforeEach(async () => {
   mockCanReport = true;
 });
 
-const send = () => createSender({ workorders: testApi.current, assets: testApi.assets });
+const send = () => createSender({ workorders: testApi.current, assets: testApi.assets, inventory: testApi.inventory });
 
 describe('My jobs', () => {
   it('shows loading while the jobs are on their way', async () => {
@@ -392,5 +394,116 @@ describe('Asset detail', () => {
     await screen.findByText('CH-2 service manual.pdf');
     await fireEvent.press(screen.getByRole('button', { name: 'Add a photo' }));
     expect(await screen.findByText('This asset is retired, so documents can’t be added.')).toBeOnTheScreen();
+  });
+});
+
+describe('Parts on a job', () => {
+  beforeEach(() => {
+    mockParams = { id: 'wo-2' };
+    testApi.current.officeSets('wo-2', { status: 'in_progress' });
+  });
+
+  async function planBelt(quantity: string) {
+    await fireEvent.press(await screen.findByRole('button', { name: 'Add a part' }));
+    await fireEvent.changeText(screen.getByLabelText('Search parts'), 'mount');
+    await fireEvent.press(await screen.findByRole('button', { name: 'PRT-0881: Fan motor mount kit' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Main store: 4 each free' }));
+    await fireEvent.changeText(screen.getByLabelText('Quantity (each)'), quantity);
+  }
+
+  it('says when nothing is planned yet', async () => {
+    await renderScreen(<JobDetailScreen />);
+    expect(await screen.findByText(/No parts planned yet/)).toBeOnTheScreen();
+  });
+
+  it('plans a part: search, store with free stock, whole quantity', async () => {
+    await renderScreen(<JobDetailScreen />);
+    await planBelt('1.5');
+    expect(screen.getByRole('button', { name: 'Plan part' })).toBeDisabled();
+    expect(screen.getByText('Use a whole number, like 2.')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Quantity (each)'), '5');
+    expect(screen.getByText('Only 4 each are free in Main store. Plan less or choose another store.')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Quantity (each)'), '2');
+    await fireEvent.press(screen.getByRole('button', { name: 'Plan part' }));
+
+    expect(await screen.findByText('Fan motor mount kit')).toBeOnTheScreen();
+    await waitFor(async () => expect((await testApi.inventory.workOrderParts('wo-2')).lines).toHaveLength(1));
+    expect(await screen.findByText('Planned 2 each')).toBeOnTheScreen();
+  });
+
+  it('records the used quantity, and 0 releases the part', async () => {
+    await testApi.inventory.send({ kind: 'part.plan', workOrderId: 'wo-2', number: 'WO-000102', localId: 'x', part: { id: 'p-881', number: 'PRT-0881', name: 'Fan motor mount kit', unit: 'each' }, store: { id: 'st-main', name: 'Main store', siteId: 'site-tower-b' }, quantity: 2 });
+    await renderScreen(<JobDetailScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Record used' }));
+    await fireEvent.changeText(screen.getByLabelText('Quantity of Fan motor mount kit used (each)'), '3');
+    expect(screen.getByText('Used can be at most the planned 2 each. Plan more first.')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Quantity of Fan motor mount kit used (each)'), '0');
+    await fireEvent.press(screen.getByRole('button', { name: 'Save (releases the part)' }));
+    expect(await screen.findByLabelText('Released')).toBeOnTheScreen();
+    await waitFor(async () => expect((await testApi.inventory.workOrderParts('wo-2')).lines[0]?.state).toBe('released'));
+  });
+
+  it('removes a line', async () => {
+    await testApi.inventory.send({ kind: 'part.plan', workOrderId: 'wo-2', number: 'WO-000102', localId: 'x', part: { id: 'p-120', number: 'PRT-0120', name: 'V-belt A42', unit: 'each' }, store: { id: 'st-main', name: 'Main store', siteId: 'site-tower-b' }, quantity: 1 });
+    await renderScreen(<JobDetailScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(screen.queryByText('V-belt A42')).toBeNull());
+    await waitFor(async () => expect((await testApi.inventory.workOrderParts('wo-2')).lines).toHaveLength(0));
+  });
+
+  it('shows why parts can’t be planned', async () => {
+    testApi.inventory.cannotPlanReason = 'This job is completed, so parts can no longer be planned.';
+    await renderScreen(<JobDetailScreen />);
+    expect(await screen.findByText('This job is completed, so parts can no longer be planned.')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Add a part' })).toBeDisabled();
+  });
+
+  it('queues a plan without signal, keeps it unchangeable until sent, then sends it', async () => {
+    const { queue } = await renderScreen(<JobDetailScreen />);
+    await planBelt('1');
+    testApi.inventory.online = false;
+    await fireEvent.press(screen.getByRole('button', { name: 'Plan part' }));
+    expect(await screen.findByText(/Offline: 1 change saved on this phone/)).toBeOnTheScreen();
+    expect(screen.getByText(/Planned 1 each · saved on this phone/)).toBeOnTheScreen();
+    expect(screen.getAllByText('This part is saved on this phone. You can change it once it has been sent to the office.').length).toBeGreaterThan(0);
+
+    testApi.inventory.online = true;
+    await queue.flush(send());
+    await waitFor(() => expect(screen.queryByText(/Offline:/)).toBeNull());
+    expect((await testApi.inventory.workOrderParts('wo-2')).lines).toHaveLength(1);
+  });
+
+  it('shows "Only X are free" from the server for review when stock ran out meanwhile', async () => {
+    const { queue } = await renderScreen(<JobDetailScreen />);
+    await planBelt('4');
+    testApi.inventory.online = false;
+    await fireEvent.press(screen.getByRole('button', { name: 'Plan part' }));
+    await screen.findByText(/Offline: 1 change/);
+    // Someone else planned 3 from the store while the phone had no signal.
+    testApi.inventory.online = true;
+    await testApi.inventory.send({ kind: 'part.plan', workOrderId: 'wo-1', number: 'WO-000101', localId: 'y', part: { id: 'p-881', number: 'PRT-0881', name: 'Fan motor mount kit', unit: 'each' }, store: { id: 'st-main', name: 'Main store', siteId: 'site-tower-b' }, quantity: 3 });
+    await queue.flush(send());
+
+    expect(await screen.findByText('Review this job')).toBeOnTheScreen();
+    expect(screen.getAllByText(/Only 1 each Fan motor mount kit are free in Main store/).length).toBeGreaterThan(0);
+  });
+});
+
+describe('Scan a part label', () => {
+  it('opens the part when the code is a part number', async () => {
+    await renderScreen(<ScanScreen />);
+    await fireEvent(screen.getByTestId('camera'), 'barcodeScanned', { type: 'qr', data: 'PRT-0881' });
+    expect(await screen.findByText('Fan motor mount kit')).toBeOnTheScreen();
+    expect(mockRouter.push).toHaveBeenCalledWith('/part/p-881');
+  });
+
+  it('shows the part with its stock per store', async () => {
+    mockParams = { id: 'p-881' };
+    await renderScreen(<PartScreen />);
+    expect(await screen.findByText('Fan motor mount kit')).toBeOnTheScreen();
+    expect(screen.getByText('Main store')).toBeOnTheScreen();
+    expect(screen.getByText('4 each free')).toBeOnTheScreen();
+    expect(screen.getByText('6 each on hand · 2 each kept for jobs · bin A-03')).toBeOnTheScreen();
+    expect(screen.getByText('Van 3')).toBeOnTheScreen();
   });
 });

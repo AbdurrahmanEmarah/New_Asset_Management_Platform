@@ -25,6 +25,9 @@ var assetsDb = postgres.AddDatabase("assetsdb");
 var documentsDb = postgres.AddDatabase("documentsdb");
 var workordersDb = postgres.AddDatabase("workordersdb");
 var notificationsDb = postgres.AddDatabase("notificationsdb");
+var inventoryDb = postgres.AddDatabase("inventorydb");
+var searchDb = postgres.AddDatabase("searchdb");
+var integrationDb = postgres.AddDatabase("integrationdb");
 
 // File storage for Documents: Azurite (the Azure Storage emulator) locally, Azure Blob in Azure.
 var blobs = builder.AddAzureStorage("storage")
@@ -50,7 +53,10 @@ var tenancy = builder.AddProject<Projects.Inventra_Tenancy>("tenancy")
     .WaitFor(keycloak)
     .WithEnvironment("Database__MigrateOnStartup", "true")
     .WithEnvironment("Auth__Platform__Authority", platformIssuer)
-    .WithEnvironment("Auth__Platform__RequireHttpsMetadata", "false");
+    .WithEnvironment("Auth__Platform__RequireHttpsMetadata", "false")
+    // Client users read their company's announcements from Tenancy.
+    .WithEnvironment("Auth__Tenant__Authority", tenantIssuer)
+    .WithEnvironment("Auth__Tenant__RequireHttpsMetadata", "false");
 
 var access = builder.AddProject<Projects.Inventra_Access>("access")
     .WithReference(accessDb).WaitFor(accessDb)
@@ -69,10 +75,13 @@ var access = builder.AddProject<Projects.Inventra_Access>("access")
     // No email is sent yet, so verification is off locally. Invitation links are shown in the apps, never logged.
     .WithEnvironment("Access__RequireVerifiedEmail", "false");
 
-// Client services: they ask Access who the caller is, so they wait for it.
+// Client services: they ask Access who the caller is, so they wait for it. They also check API keys
+// with Integration (created first, below), so every later one references it.
+IResourceBuilder<ProjectResource>? integration = null;
 IResourceBuilder<ProjectResource> ClientService<TProject>(string name, IResourceBuilder<PostgresDatabaseResource> db)
-    where TProject : IProjectMetadata, new() =>
-    builder.AddProject<TProject>(name)
+    where TProject : IProjectMetadata, new()
+{
+    var service = builder.AddProject<TProject>(name)
         .WithReference(db).WaitFor(db)
         .WithReference(rabbitmq).WaitFor(rabbitmq)
         .WithReference(access).WaitFor(access)
@@ -82,6 +91,11 @@ IResourceBuilder<ProjectResource> ClientService<TProject>(string name, IResource
         .WithEnvironment("Auth__Platform__RequireHttpsMetadata", "false")
         .WithEnvironment("Auth__Tenant__Authority", tenantIssuer)
         .WithEnvironment("Auth__Tenant__RequireHttpsMetadata", "false");
+    return integration is null ? service : service.WithReference(integration);
+}
+
+integration = ClientService<Projects.Inventra_Integration>("integration", integrationDb);
+access.WithReference(integration);
 
 var catalog = ClientService<Projects.Inventra_Catalog>("catalog", catalogDb);
 var assets = ClientService<Projects.Inventra_Assets>("assets", assetsDb);
@@ -91,6 +105,16 @@ var documents = ClientService<Projects.Inventra_Documents>("documents", document
 var workorders = ClientService<Projects.Inventra_WorkOrders>("workorders", workordersDb)
     .WithReference(assets).WaitFor(assets);
 var notifications = ClientService<Projects.Inventra_Notifications>("notifications", notificationsDb);
+var inventory = ClientService<Projects.Inventra_Inventory>("inventory", inventoryDb)
+    .WithReference(workorders).WaitFor(workorders);
+var search = ClientService<Projects.Inventra_Search>("search", searchDb);
+
+// The platform console's Health page: Tenancy checks every service and handles their failed messages.
+// References only (no WaitFor), because the services start after Tenancy.
+foreach (var service in new[] { access, catalog, assets, documents, workorders, notifications, inventory, search, integration })
+{
+    tenancy.WithReference(service);
+}
 
 var gateway = builder.AddProject<Projects.Inventra_Gateway>("gateway")
     .WithReference(tenancy).WaitFor(tenancy)
@@ -100,6 +124,9 @@ var gateway = builder.AddProject<Projects.Inventra_Gateway>("gateway")
     .WithReference(documents).WaitFor(documents)
     .WithReference(workorders).WaitFor(workorders)
     .WithReference(notifications).WaitFor(notifications)
+    .WithReference(inventory).WaitFor(inventory)
+    .WithReference(search).WaitFor(search)
+    .WithReference(integration).WaitFor(integration)
     .WithEnvironment("Auth__Platform__Authority", platformIssuer)
     .WithEnvironment("Auth__Platform__RequireHttpsMetadata", "false")
     .WithEnvironment("Auth__Tenant__Authority", tenantIssuer)

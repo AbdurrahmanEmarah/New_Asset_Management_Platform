@@ -39,9 +39,18 @@ The CI job "Container images and database logins" runs `scripts/db/test-least-pr
 * checks every allowed and forbidden action in the table above;
 * starts each service image as `svc_<service>` and waits until `/health` reports Healthy.
 
+## PostgreSQL extensions
+
+A service whose migrations need an extension lists it in `infra/services.json` under `"extensions"`. Today that is only Search, with `unaccent`, for accent-insensitive search. Two things then happen:
+
+1. **Bicep** allow-lists the extension in the server parameter `azure.extensions`. Azure refuses `CREATE EXTENSION` for anything not on that list. Bicep owns the parameter, so add extensions through `services.json`, not in the portal, or the next deployment removes them.
+2. The **`db-bootstrap` job** creates the extension in the service's database as the admin, before migrations run. On Azure only the admin may create extensions. The migration's own `CREATE EXTENSION IF NOT EXISTS` then does nothing, and the restricted logins only use the extension.
+
+The CI least-privilege test checks that the extension exists after bootstrap and that `svc_search` can call `unaccent()`.
+
 ## Adding a service
 
-Add it to `infra/services.json` with its project, database name and whether it uses Blob Storage. Bicep, the images, the jobs, the passwords and the test all pick it up from there. The service must not need extensions or other superuser-only features. If it needs an extension, allow it in the server parameter `azure.extensions` and create it in a migration that runs as the migrator.
+Add it to `infra/services.json` with its project, database name and whether it uses Blob Storage. Bicep, the images, the jobs, the passwords and the test all pick it up from there. The service must not need extensions or other superuser-only features. If it needs an extension, list it under `"extensions"` (see above).
 
 ## Later options
 

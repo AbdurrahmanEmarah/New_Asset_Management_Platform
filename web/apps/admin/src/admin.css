@@ -46,3 +46,13 @@ a.nav:hover { background: var(--side-on); }
 .editor-row-wrap .rules { padding-left: 12px; margin-top: 8px; border-radius: var(--radius); }
 .check-row { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
 .check-row input { width: 18px; height: 18px; accent-color: var(--action); margin: 0; }
+
+/* Health, announcements, billing */
+.inline-field { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.inline-field .input { width: auto; }
+.radio-group { border: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.radio-group legend { font-weight: 600; padding: 0; margin-bottom: 4px; }
+.radio-group label { display: flex; align-items: center; gap: 8px; }
+.client-picks { display: flex; flex-direction: column; gap: 4px; padding: 4px 0 0 24px; max-height: 180px; overflow-y: auto; }
+.client-picks label { display: flex; align-items: center; gap: 8px; }
+.linklike { border: none; background: none; padding: 0; color: var(--action); font: inherit; cursor: pointer; text-decoration: underline; }

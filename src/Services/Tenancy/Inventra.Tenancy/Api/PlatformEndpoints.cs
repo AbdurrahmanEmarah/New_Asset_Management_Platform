@@ -15,7 +15,8 @@ public static class PlatformEndpoints
         group.MapGet("/me", (ICurrentUser user) => TypedResults.Ok(new MeResponse(
             user.Id, user.Name, user.Email, user.Roles,
             CanManageClients: user.IsInRole(PlatformRoles.Owner),
-            CanManageBilling: user.IsInRole(PlatformRoles.Owner) || user.IsInRole(PlatformRoles.Billing))))
+            CanManageBilling: user.IsInRole(PlatformRoles.Owner) || user.IsInRole(PlatformRoles.Billing),
+            CanOperate: user.IsInRole(PlatformRoles.Owner) || user.IsInRole(PlatformRoles.Support))))
             .WithTags("Platform");
 
         group.MapGet("/plans", async Task<Ok<List<PlanResponse>>> (TenancyDbContext db, CancellationToken ct) =>

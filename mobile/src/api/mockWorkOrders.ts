@@ -14,7 +14,7 @@ const step = (id: string, text: string, done = false, unit: string | null = null
   needsReading: unit !== null,
 });
 
-function workOrder(w: Omit<WorkOrder, 'actions' | 'notes' | 'labour' | 'labourMinutes' | 'holdReason' | 'completedAt' | 'completedByName' | 'assignee' | 'requesterName' | 'updatedAt' | 'description'> & Partial<WorkOrder>): WorkOrder {
+function workOrder(w: Omit<WorkOrder, 'siteId' | 'actions' | 'notes' | 'labour' | 'labourMinutes' | 'holdReason' | 'completedAt' | 'completedByName' | 'assignee' | 'requesterName' | 'updatedAt' | 'description'> & Partial<WorkOrder>): WorkOrder {
   const full: WorkOrder = {
     description: '',
     notes: [],
@@ -24,6 +24,7 @@ function workOrder(w: Omit<WorkOrder, 'actions' | 'notes' | 'labour' | 'labourMi
     completedAt: null,
     completedByName: null,
     assignee: { userId: 'u-sam', name: 'Sam Field' },
+    siteId: 'site-tower-b',
     requesterName: 'Planner',
     updatedAt: '2026-11-28T09:00:00Z',
     actions: [],

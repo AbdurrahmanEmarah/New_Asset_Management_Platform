@@ -14,6 +14,9 @@ builder.AddInventraAuthentication();
 builder.AddServiceDatabase<TenancyDbContext>("tenancydb");
 builder.AddInventraMessaging("tenancy", "tenancydb", typeof(Program).Assembly, publishesNamespaceOf: typeof(ClientCreated), subscribesTo: ["access", "catalog", "assets", "documents"]);
 builder.Services.AddOpenApi();
+#pragma warning disable EXTEXP0001 // RemoveAllResilienceHandlers: a health check must answer fast, not retry
+builder.Services.AddHttpClient<IPlatformServices, HttpPlatformServices>(c => c.Timeout = TimeSpan.FromSeconds(5)).RemoveAllResilienceHandlers();
+#pragma warning restore EXTEXP0001
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 var app = builder.Build();
@@ -27,8 +30,12 @@ app.UseAuthorization();
 
 app.MapOpenApi().AllowAnonymous();
 app.MapDefaultEndpoints();
+app.MapDeadLetterEndpoints();
 app.MapClientEndpoints();
 app.MapPlatformEndpoints();
+app.MapHealthEndpoints();
+app.MapAnnouncementEndpoints();
+app.MapInvoiceEndpoints();
 
 app.Run();
 

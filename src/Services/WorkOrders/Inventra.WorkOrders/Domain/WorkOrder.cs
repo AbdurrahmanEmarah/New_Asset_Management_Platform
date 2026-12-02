@@ -45,6 +45,9 @@ public sealed class WorkNote
     public DateTimeOffset At { get; set; }
 }
 
+/// <summary>One status change, for reports (time on hold, time to repair). Kept from milestone 06 on.</summary>
+public sealed record StatusStep(WorkOrderStatus From, WorkOrderStatus To, DateTimeOffset At);
+
 public sealed class LabourEntry
 {
     public Guid Id { get; set; }
@@ -90,6 +93,26 @@ public sealed class WorkOrder
     public List<ChecklistItem> Checklist { get; private set; } = [];
     public List<WorkNote> Notes { get; private set; } = [];
     public List<LabourEntry> Labour { get; private set; } = [];
+
+    /// <summary>Every status change since milestone 06 (older work orders start with an empty history).</summary>
+    public List<StatusStep> History { get; private set; } = [];
+
+    /// <summary>Hours spent on hold: closed holds, plus an open one until <paramref name="now"/>.</summary>
+    public double HoursOnHold(DateTimeOffset now)
+    {
+        double hours = 0;
+        DateTimeOffset? since = null;
+        foreach (var step in History.OrderBy(h => h.At))
+        {
+            if (step.To == WorkOrderStatus.OnHold) since ??= step.At;
+            else if (since is { } start) { hours += (step.At - start).TotalHours; since = null; }
+        }
+
+        if (since is { } open) hours += (now - open).TotalHours;
+        return hours;
+    }
+
+    public int TimesOnHold => History.Count(h => h.To == WorkOrderStatus.OnHold);
     public string? HoldReason { get; private set; }
     public string? CancelReason { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
@@ -269,6 +292,7 @@ public sealed class WorkOrder
 
     private void Move(WorkOrderStatus to, DateTimeOffset now)
     {
+        if (to != Status) History = [.. History, new StatusStep(Status, to, now)];
         Status = to;
         UpdatedAt = now;
     }
@@ -284,6 +308,9 @@ public sealed class AssetCopy
     public string Tag { get; private set; } = "";
     public string Name { get; private set; } = "";
     public Guid TypeId { get; private set; }
+
+    /// <summary>The asset type's name (from milestone 06; empty for copies made before).</summary>
+    public string TypeName { get; private set; } = "";
     public Guid? SiteId { get; private set; }
     public bool Retired { get; private set; }
     public DateTimeOffset ChangedAt { get; private set; }
