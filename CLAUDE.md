@@ -93,7 +93,7 @@ The Lead session is the conversation with the owner. Five team sessions each own
 
 ## Deployment
 
-See `docs/deployment/`. Web apps go to Static Web Apps with `VITE_*` baked in at deploy; the Entra identity setup is in `docs/deployment/identity.md`. The deploy workflow stays switched off until the repository variable `DEPLOY_ENABLED` is `true`.
+See `docs/deployment/`. Web apps go to Static Web Apps with `VITE_*` baked in at deploy; the Entra identity setup is in `docs/deployment/identity.md`. The deploy workflow stays switched off until the repository variable `DEPLOY_ENABLED` is `true`. Field app go-live and push: `docs/deployment/field-app.md` (`INVENTRA_PUSH_ENABLED`; optional GitHub secret `EXPO_ACCESS_TOKEN`).
 
 ## How we work
 
