@@ -35,7 +35,7 @@ Inventra is a multi-tenant asset management SaaS. Each client company manages it
 | Work Orders (`src/Services/WorkOrders`, 5206, `workordersdb`) | Built (milestone 04): work order life cycle, PM schedules and generator, meter readings, service history on assets. See `docs/workorders.md`. |
 | Notifications (`src/Services/Notifications`, 5207, `notificationsdb`) | Built (milestone 04): in-app notifications from work order events (assigned, status changes for requesters, daily overdue). See `docs/notifications.md`. |
 | Inventory (`src/Services/Inventory`, 5208, `inventorydb`) | Built (milestone 05): parts catalogue, stores at sites, append-only stock ledger, parts reserved on work orders and issued on completion, low stock, purchase requests. See `docs/inventory.md`. |
-| Field app (Expo) | Phase 4. |
+| Field app (Expo, `mobile/`) | Built (milestones 02–08): jobs, parts, scanning, offline queue, push (off until an Expo project exists). Release steps in `mobile/RELEASE.md`. |
 | Search (`src/Services/Search`, 5209, `searchdb`) | Built (milestone 06): full-text search over assets, work orders and parts with each type's permissions, fed by events. See `docs/search.md`. |
 | Reports and audit explorer | Built (milestone 06), in the owning services: asset register export, work order history, PM compliance, MTTR, downtime, stock valuation, parts usage, audit filters and CSV. See `docs/reports.md`. |
 | Integration (`src/Services/Integration`, 5210, `integrationdb`) | Built (milestone 07): asset import (in Assets), API keys (`Authorization: ApiKey …`, rate-limited at the gateway) and signed outgoing webhooks with retries. See `docs/integrations.md`. |
@@ -104,7 +104,7 @@ See `docs/deployment/`. Web apps go to Static Web Apps with `VITE_*` baked in at
    - Check that it applies to a clean worktree of `origin/main` and gives exactly the branch's tree.
    - Send it with the PowerShell steps to apply it.
 4. **The owner applies, commits and pushes to main themselves.** Afterwards, fetch main again: their commit hash differs from the branch.
-5. Patches so far: `01` foundation · `01a` CI fix · `02` Access, client web app, Azure foundation · `03` configurable assets (asset types, register, documents, support workspace, Azure for the new services) · `04` work orders, PM schedules, in-app notifications, field app jobs · `05` inventory and parts (stores, stock ledger, parts on work orders, low stock, purchase requests) · `06` search, audit explorer, reports and exports · `07` asset import, API keys, webhooks, platform health, announcements, invoices, branding.
+5. Patches so far: `01` foundation · `01a` CI fix · `02` Access, client web app, Azure foundation · `03` configurable assets (asset types, register, documents, support workspace, Azure for the new services) · `04` work orders, PM schedules, in-app notifications, field app jobs · `05` inventory and parts (stores, stock ledger, parts on work orders, low stock, purchase requests) · `06` search, audit explorer, reports and exports · `07` asset import, API keys, webhooks, platform health, announcements, invoices, branding · `08` field app release prep (identity, EAS profiles, push, photo clean-up).
 
 ## The owner's machine
 
